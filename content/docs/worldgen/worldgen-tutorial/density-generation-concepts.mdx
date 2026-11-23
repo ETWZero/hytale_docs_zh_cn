@@ -3,42 +3,41 @@ title: "密度生成概念"
 description: 探讨 Hytale 背景下的世界生成基本概念。
 ---
 
+<Callout type="info">官方原文链接：https://docs.hytale.com/creating-content/world-generation/density-generation-concepts/</Callout>
+
 ### 生成式**噪声**
 
 <div className="flex flex-row rounded-lg border p-4">
   <div className="my-auto flex-3/4 border-r pr-4">
-    Hytale 的地形生成建立在密度场（Density field）这一概念之上，本质上它们是
-    用于定义地形形状的小数值映射。密度场可以由程序化噪声（例如
-    [Simplex](https://en.wikipedia.org/wiki/Simplex_noise) 和 Cellular）、
-    上下文数据以及处理节点构建而成。
+    Hytale 的地形生成建立在密度场（Density field）这一概念之上，本质上它们是用于定义地形形状的小数值映射。密度场可以由程序化噪声（例如
+    [Simplex](https://en.wikipedia.org/wiki/Simplex_noise) 和 Cellular）、上下文数据以及处理节点构建而成。
   </div>
   <div className="flex-1/4 pl-4">
-    ![Noise
-    visualization](/assets/official-documentation/worldgen/worldgen-tutorial/world-generation-concepts/noise.png)
+    ![Noise visualization](/assets/official-documentation/worldgen/worldgen-tutorial/world-generation-concepts/noise.png)
   </div>
 </div>
 
 ### **基于噪声的地形**
 
-通过将一组高度与噪声场组合，可以创建基本的地形形状，这个公式生成了 Hytale 中的大部分地形。这是一个需要理解的重要概念，因为它是制作地形的基础。
+通过将一组高度与噪声场组合，你可以创建基本的地形形状，这个公式生成了 Hytale 中的大部分地形。这是一个需要理解的重要概念，因为它是制作地形的基础。
 
 <div className="flex flex-row rounded-lg border p-4">
   <div className="flex-1/3 border-r pr-4">
     **Terrain**
 
-    三维地形输出。
+    三维地形输出。（注解：如果以数学角度来看的话，就是控制 f(x, y, z) 的值，该值通常应在 [-1, 1] 之间，且如果该值大于 0，则输出实心方块，反之则输出空气方块。）
 
   </div>
   <div className="flex-1/3 border-r pr-4">
     **Simplex 2D**
 
-    生成式二维噪声场。
+    生成式二维噪声场。（注解：沿 x-z 水平面生成的二位噪声场，确定了 (x, z) 的值后，无论 y 变量是多少，其 f(x, y, z) 的值完全一致。）
 
   </div>
   <div className="flex-1/3 pl-4">
     **Y-Curve**
 
-    在高度差之间绘制的二维曲线。
+    在高度差之间绘制的二维曲线。（注解：通俗点讲，输出的值 f(x, y, z) 仅随 y 值变化，且一般设计上，y 值越大，f(x, y, z) 应该越小，因为小于零的情况下就是空气方块。）
 
   </div>
 </div>
@@ -59,7 +58,7 @@ description: 探讨 Hytale 背景下的世界生成基本概念。
   <div className="flex-1/2 pl-4">
     **实心度**
 
-    通常，我们将正值解释为实心地形，将负值解释为空隙
+    通常，我们将正值解释为实心地形，将负值解释为空气方块
 
   </div>
 </div>
@@ -85,20 +84,22 @@ description: 探讨 Hytale 背景下的世界生成基本概念。
 
 下面我们介绍一些基本示例，在你制作最初的地形时，理解这些示例很重要。
 
-**Absolute**
+**Absolute（取绝对值）**
 
 在此示例中，Absolute 会将所有负值变为正值。这会在单纯形噪声场上形成一种脊状形状。
 
 ![Absolute function visualization](/assets/official-documentation/worldgen/worldgen-tutorial/world-generation-concepts/absolute.png)
 
-**Normalization**
+**Normalization（归一化）**
 
 理解如何将噪声场操作到新的取值范围很重要。这是因为某些函数会影响你的场的范围。
 
 在此示例中，我们对上一个示例进行归一化，使场的一半为空、一半实心。做法是将我们的 0 值移到 -1，从而将场拉伸到新的取值范围。
 
+（注解：如果你注意到的话，上面取完绝对值后，所有的值全部都大于 1，在地形生成中则表示所有的方块都是实心的。因此，需要把上面的函数值范围，从 [0, 1] 拉伸到 [-1, 1]，归一化就是这个目的。）
+
 ![Normalization visualization](/assets/official-documentation/worldgen/worldgen-tutorial/world-generation-concepts/normalization.png)
 
 <Callout>
-  目前 Hytale Node Editor 不支持噪声可视化。&#x20;
+  目前 Hytale Node Editor 不支持噪声可视化。
 </Callout>

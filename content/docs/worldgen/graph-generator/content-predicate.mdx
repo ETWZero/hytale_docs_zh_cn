@@ -1,0 +1,90 @@
+---
+title: 内容谓词
+description: 测试附加到图节点上的内容。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 内容谓词
+
+测试附加到图节点上的内容。ContentPredicate 只读取节点的 ContentTags，因此它从不对世界进行采样。本页没有任何类型会影响输入边界，因此下面的条目只列出性能影响。
+
+所有 ContentPredicate 类型共有的参数：
+
+- Skip：boolean。跳过此谓词及其子项。测试始终通过。
+- ExportAs：string。以此名称导出此 ContentPredicate，使 Imported ContentPredicate 可以引用它。
+
+---
+
+### Constant
+
+无论节点的内容是什么，始终返回 Value。
+
+性能影响：无。
+
+参数：
+
+- Value：boolean。此谓词始终返回的结果。
+
+---
+
+### Set
+
+当节点的内容带有 ContentTags 中任意一个标签时通过。
+
+性能影响：低。
+
+参数：
+
+- ContentTags：字符串列表。要在节点的 [GraphContent](./graph-content) 上查找的标签。
+
+---
+
+### Not
+
+反转子项的结果。
+
+性能影响：无。
+
+参数：
+
+- ContentPredicate：ContentPredicate 槽位。
+
+---
+
+### And
+
+当且仅当其所有子项都通过时通过。
+
+性能影响：最坏情况下为其各子项开销之和。请把开销最低、且最可能不通过的子项放在前面，因为一旦某个子项不通过，此 ContentPredicate 就会停止调用其余子项。
+
+参数：
+
+- ContentPredicates：ContentPredicate 槽位列表。
+
+---
+
+### Or
+
+当且仅当其中任意一个子项通过时通过。
+
+性能影响：最坏情况下为其各子项开销之和。请把开销最低、且最可能通过的子项放在前面，因为一旦某个子项通过，此 ContentPredicate 就会停止调用其余子项。
+
+参数：
+
+- ContentPredicates：ContentPredicate 槽位列表。
+
+---
+
+### Imported
+
+导入一个已导出的 ContentPredicate。
+
+性能影响：继承被导入资产的性能开销。
+
+参数：
+
+- Name：string。已导出资产的名称。

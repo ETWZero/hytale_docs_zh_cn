@@ -1,0 +1,150 @@
+---
+title: 边选择器
+description: 定义边的一个子集。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 边选择器
+
+定义边的一个子集。操作和其他选择器使用 EdgeSelector 来缩小它们作用的边范围。
+
+所有 EdgeSelector 类型共有的参数：
+
+- Skip：boolean。跳过此选择器及其子项。所有边都会被选中。
+- ExportAs：string。以此名称导出此 EdgeSelector，使 Imported EdgeSelector 可以引用它。
+
+---
+
+### All
+
+选择所有边。
+
+性能影响：无。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### Angle
+
+选择与 Reference 向量的夹角位于 Delimiters 范围内的边。
+
+该测量会忽略边的方向。大于 `90` 度的角度会折叠为 `180` 减去自身，因此边的两端会给出相同的结果。
+
+性能影响：低。
+
+输入边界影响：随此[图通道](./graph-pass)上可能的最长边长度增长。
+
+参数：
+
+- Reference：[VectorProvider](https://docs.hytale.com/hytale-generator/vector-provider/) 槽位。用于测量夹角的向量，在边的中点处采样。
+- Delimiters：小数 Range 列表。有效角度，以度为单位，从 `0` 到 `90`。
+
+---
+
+### Length
+
+选择长度位于 Delimiters 范围内的边。
+
+性能影响：低。
+
+输入边界影响：随此图通道上可能的最长边长度增长。
+
+参数：
+
+- Delimiters：小数 Range 列表。有效的长度。
+
+---
+
+### Nodes
+
+如果该边的两个节点按 Operator 的规则也被选中，则选中该边。
+
+- 如果 Operator 为 AND：两个节点都需要被选中。
+- 如果 Operator 为 OR：只需其中一个节点被选中。
+
+性能影响：取决于子 NodeSelector 的性能开销。
+
+输入边界影响：取决于子 NodeSelector 的输入边界。
+
+参数：
+
+- NodeSelector：[NodeSelector](./node-selector) 槽位。选择该边的节点。
+- Operator：string（`AND` | `OR`）。设置是必须两个节点都被选中，还是只需其中一个。
+
+---
+
+### Random
+
+为每条边提供各自独立的选中机会。
+
+性能影响：低。
+
+输入边界影响：无。
+
+参数：
+
+- Chance：大于或等于 `0.0` 的小数。任意给定边被选中的概率，从 `0.0` 到 `1.0`。值为 `1.0` 或更大时会选中每条边。
+- Seed：string。
+
+---
+
+### Not
+
+反转子选择器的选择结果。
+
+性能影响：继承子 EdgeSelector 的性能开销。
+
+输入边界影响：继承子 EdgeSelector 的输入边界。
+
+参数：
+
+- EdgeSelector：EdgeSelector 槽位。
+
+---
+
+### And
+
+当且仅当其所有子项都选中该边时，才选中该边。
+
+性能影响：最坏情况下为其各子项开销之和。请把开销最低、且最可能未选中该边的子项放在前面，因为一旦某个子项未能选中该边，此 EdgeSelector 就会停止调用其余子项。
+
+输入边界影响：继承其所有子 EdgeSelectors 中最大的输入边界。
+
+参数：
+
+- EdgeSelectors：EdgeSelector 槽位列表。
+
+---
+
+### Or
+
+当且仅当其中任意一个子项选中该边时，才选中该边。
+
+性能影响：最坏情况下为其各子项开销之和。请把开销最低、且最可能选中该边的子项放在前面，因为一旦某个子项选中了该边，此 EdgeSelector 就会停止调用其余子项。
+
+输入边界影响：继承其所有子 EdgeSelectors 中最大的输入边界。
+
+参数：
+
+- EdgeSelectors：EdgeSelector 槽位列表。
+
+---
+
+### Imported
+
+导入一个已导出的 EdgeSelector。
+
+性能影响：继承被导入资产的性能开销。
+
+输入边界影响：继承被导入资产的输入边界。
+
+参数：
+
+- Name：string。已导出资产的名称。

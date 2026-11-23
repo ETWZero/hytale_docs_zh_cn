@@ -1,0 +1,238 @@
+---
+title: 节点操作
+description: 在图的节点上运行的操作。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 节点操作
+
+在图的节点上运行的操作。每个 NodeAction 一次作用于一个节点。下文将其称为「该节点」。
+
+所有 NodeAction 类型共有的参数：
+
+- Skip：boolean。跳过此操作及其子项。它不执行任何操作。
+- ExportAs：string。以此名称导出此 NodeAction，使 Imported NodeAction 可以引用它。
+
+---
+
+### ConnectedEdges
+
+在该节点相连边中的一部分上运行 [EdgeAction](./edge-action)，比例由 Ratio 设定。
+
+性能影响：低到中等。随每个节点的平均边数以及子 EdgeAction 的性能开销增长。
+
+输入边界影响：取决于子 EdgeAction 的输入边界。
+
+参数：
+
+- EdgeAction：EdgeAction 槽位。在相连的边上运行。
+- Ratio：可选，大于或等于 `0.0` 的小数。默认 `1.0`。EdgeAction 在其上运行的相连边比例，向下取整。在拥有 5 条相连边的节点上，Ratio 为 `0.5` 时会作用于 2 条边。值为 `1.0` 或更大时会作用于全部边。
+- Seed：可选 string。当比例小于 `1.0` 时，决定随机挑选哪些相连边来运行。
+
+---
+
+### ConnectedNodes
+
+在该节点相连节点中的一部分上运行 NodeAction，比例由 Ratio 设定。
+
+性能影响：低到中等。随每个节点的平均边数以及子 NodeAction 的性能开销增长。
+
+输入边界影响：取决于子 NodeAction 的输入边界。
+
+参数：
+
+- NodeAction：NodeAction 槽位。在相连的节点上运行。
+- Ratio：可选，大于或等于 `0.0` 的小数。默认 `1.0`。NodeAction 在其上运行的相连节点比例，向下取整。在拥有 5 个相连节点的节点上，Ratio 为 `0.5` 时会作用于 2 个节点。值为 `1.0` 或更大时会作用于全部节点。
+- Seed：可选 string。当比例小于 `1.0` 时，决定随机挑选哪些相连节点来运行。
+
+---
+
+### Content
+
+将内容附加到节点上。
+
+性能影响：低。
+
+输入边界影响：无。
+
+参数：
+
+- Content：[ContentSupplier](./content-supplier) 槽位。要附加到节点上的内容。
+
+---
+
+### ContentCopy
+
+把相连节点的内容复制到该节点上。如果有多个相连节点通过谓词，则会随机挑选要复制的内容。
+
+性能影响：低到中等。随每个节点平均拥有的相连节点数量增长。
+
+输入边界影响：随此[图通道](./graph-pass)上可能的最长边长度增长。
+
+参数：
+
+- ContentPredicate：[ContentPredicate](./content-predicate) 槽位。筛选允许从中复制的节点。
+- Seed：string。决定随机结果。
+
+---
+
+### Delete
+
+删除该节点。
+
+性能影响：低。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### Empty
+
+不执行任何操作。
+
+性能影响：无。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### Jitter2d
+
+把节点沿随机的水平方向移动一段随机距离，最大不超过 Magnitude。
+
+性能影响：低。
+
+输入边界影响：随 Magnitude 增长。
+
+参数：
+
+- Magnitude：大于或等于 `0.0` 的小数。节点可以移动的最大距离。
+- Seed：string。
+
+---
+
+### Jitter3d
+
+把节点沿随机方向移动一段随机距离，最大不超过 Magnitude。
+
+性能影响：低。
+
+输入边界影响：随 Magnitude 增长。
+
+参数：
+
+- Magnitude：大于或等于 `0.0` 的小数。节点可以移动的最大距离。
+- Seed：string。
+
+---
+
+### Move
+
+按向量移动该节点。
+
+MaxDistance 是对向量长度的性能上限。如果向量达到 MaxDistance，节点将完全不移动，也不会记录任何日志。因此，MaxDistance 设置得过低会在无提示的情况下使该操作失效。
+
+性能影响：自身开销低。取决于子 VectorProvider 的性能开销。
+
+输入边界影响：随 MaxDistance 增长。
+
+参数：
+
+- Vector：[VectorProvider](https://docs.hytale.com/hytale-generator/vector-provider/) 槽位。移动该节点。
+- MaxDistance：大于或等于 `0.0` 的小数。对向量长度的性能上限。如果向量达到此长度，节点不会移动。
+
+---
+
+### ProximityConnector
+
+将节点连接到范围内被选中的相邻节点。Cap 设置它最多能创建多少个连接。
+
+性能影响：高。随图中节点数量以及 Range 增长。
+
+输入边界影响：随 Range 增长。
+
+参数：
+
+- Range：大于或等于 `0.0` 的小数。最大连接距离。
+- NodeSelector：[NodeSelector](./node-selector) 槽位。筛选可以连接哪些相邻节点。
+- Cap：可选，大于或等于 `-1` 的整数。默认 `-1`。允许的最大连接数，或 `-1` 表示不设上限。
+- Seed：可选 string。在设有上限时决定随机挑选的结果。
+
+---
+
+### Selector
+
+在由 NodeSelector 定义的一部分节点上运行该 NodeAction。
+
+性能影响：取决于子 NodeSelector 和 NodeAction 的性能开销。
+
+输入边界影响：取决于子 NodeSelector 和 NodeAction 的输入边界。
+
+参数：
+
+- NodeSelector：NodeSelector 槽位。定义节点的子集。
+- NodeAction：NodeAction 槽位。在该子集中的每个节点上运行。
+
+---
+
+### Spawner
+
+在该节点周围生成一簇新节点。如果启用了 CreateEdges，则会有一条边把该节点与簇中的每个新节点相连。
+
+簇有自己的原点。Offset 向量设置该原点相对于节点的位置。随后 Positions 相对于原点放置新节点。
+
+MaxOffsetExclusive 是对 Offset 长度的性能上限。该上限是排他的，因此等于它的 Offset 已经超出范围。如果 Offset 达到 MaxOffsetExclusive，簇将完全不生成，也不会记录任何日志。因此，MaxOffsetExclusive 设置得过低会在无提示的情况下使该操作失效。
+
+![Example](/assets/official-documentation/worldgen/graph-generator/node-action/spawner-1.jpg)
+
+性能影响：中到高。严重取决于簇的大小，以及 Positions 和 Offset 槽位的性能开销。
+
+输入边界影响：随 MaxOffsetExclusive 以及 ClusterBounds 的大小增长。
+
+参数：
+
+- Offset：VectorProvider 槽位。使簇的原点相对于该节点偏移。
+- Positions：[PositionProvider](https://docs.hytale.com/hytale-generator/positions-provider/) 槽位。决定新节点相对于簇原点的位置。
+- Content：ContentSupplier 槽位。附加到新节点上的内容。
+- ClusterBounds：decimal Bounds3d。将簇限制在其原点周围。新节点只会出现在这些边界之内，因此请把它保持在簇所需的尽可能小。
+- MaxOffsetExclusive：大于或等于 `0.0` 的小数。对 Offset 长度的性能上限。
+- CreateEdges：boolean。若启用，则一条边会把该节点与每个新节点相连。
+
+---
+
+### Weighted
+
+从带权重的列表中挑选一个 NodeAction 来运行。
+
+性能影响：继承其子 NodeActions 的性能开销，并按权重取平均。
+
+输入边界影响：继承其所有子 NodeActions 中最大的输入边界。
+
+参数：
+
+- Entries：条目列表。
+  - Weight：大于或等于 `0.0` 的小数。挑选此条目的概率，相对于列表中所有 Weight 之和。
+  - NodeAction：NodeAction 槽位。
+- Seed：string。
+
+---
+
+### Imported
+
+导入一个已导出的 NodeAction。
+
+性能影响：继承被导入资产的性能开销。
+
+输入边界影响：继承被导入资产的输入边界。
+
+参数：
+
+- Name：string。已导出资产的名称。

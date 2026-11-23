@@ -169,7 +169,7 @@ export default function HomePage() {
 
       <footer className="border-fd-border mt-auto border-t">
         <div className="text-fd-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-3 px-6 py-8 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p>Hytale 官方文档中文版，由社区翻译维护</p>
+          <p>Hytale 文档的中文社区翻译中文版，由社区翻译维护</p>
           <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://hytalemodding.dev"

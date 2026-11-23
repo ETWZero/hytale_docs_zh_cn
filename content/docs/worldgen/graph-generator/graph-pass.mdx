@@ -1,0 +1,115 @@
+---
+title: 图通道
+description: 逐步构建图。每个通道都会读取并编辑整张图。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 图通道
+
+图通道（Graph Pass）会读取图并对其编辑。各个通道依次运行，每次作用于整张图。
+
+取决于其类型和配置，图通道可以扩大它的输入边界。输入边界是通道必须读取的区域。更早的通道必须生成更晚的通道所读取的一切。因此，扩大输入边界会增加它之前每个通道的输出边界。更多内容请参阅[图生成器](/docs/worldgen/graph-generator#1-building-the-graph)。
+
+所有 GraphPass 类型共有的参数：
+
+- Skip：boolean。跳过此通道及其子项。图保持不变。
+- ExportAs：string。以此名称导出此 GraphPass，使 Imported GraphPass 可以引用它。
+- StatsLabel：string。在性能报告中用于标识此图通道的标签。
+
+---
+
+### Manual
+
+Manual 通道让你手动放置节点。
+
+名称在此通道内部解析。该通道会忽略任何其他名称，也会忽略一个以自身命名的节点。列表的顺序无关紧要，因此一个连接可以引用稍后才出现的节点。
+
+名称不必唯一，出现重复也不会导致错误。该通道仍会创建列表中的每个节点。只有具有给定名称的最后一个节点能接收连接。所有 Name 为空的节点也以同样的方式相互冲突。
+
+该通道会为每一对相连的节点创建一条边。因此，如果某条连接在两个节点上都被列出，也只会创建一条边。
+
+当节点的 Position 位于要求它生成的区域之外时，该通道会跳过该节点。指向被跳过节点的连接会被丢弃。
+
+性能影响：低。随节点数量增长。
+
+输入边界影响：无。
+
+参数：
+
+- Nodes：Node 条目列表。
+  - Position：decimal Vector3d。
+  - Content：[GraphContent](./graph-content) 槽位。
+  - Name：string。在此通道内标识该节点。
+  - Connections：可选的字符串列表。该节点所连接到的节点的名称。
+
+---
+
+### Empty
+
+不执行任何操作。
+
+性能影响：无。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### NodeAction
+
+在节点上运行 [NodeAction](./node-action)。
+
+性能影响：取决于子 NodeAction 的性能开销。
+
+输入边界影响：取决于子 NodeAction 的输入边界。
+
+参数：
+
+- NodeAction：NodeAction 槽位。
+
+---
+
+### EdgeAction
+
+在边上运行 [EdgeAction](./edge-action)。
+
+性能影响：取决于子 EdgeAction 的性能开销。
+
+输入边界影响：取决于子 EdgeAction 的输入边界。
+
+参数：
+
+- EdgeAction：EdgeAction 槽位。
+
+---
+
+### Positions
+
+为每个位置放置一个节点。新节点的内容为空。
+
+性能影响：取决于子 PositionProvider 的性能开销，并随位置数量增长。
+
+输入边界影响：无。
+
+参数：
+
+- Positions：[PositionProvider](https://docs.hytale.com/hytale-generator/positions-provider/) 槽位。决定新节点的放置位置。
+
+---
+
+### Imported
+
+导入一个已导出的 GraphPass。
+
+性能影响：继承被导入资产的性能开销。
+
+输入边界影响：继承被导入资产的输入边界。
+
+参数：
+
+- Name：string。已导出资产的名称。

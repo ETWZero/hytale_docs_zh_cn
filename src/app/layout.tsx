@@ -6,8 +6,8 @@ import "./styles/transitions.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Hytale 官方文档",
-    template: "%s | Hytale 官方文档",
+    default: "Hytale 文档的中文社区翻译",
+    template: "%s | Hytale 文档的中文社区翻译",
   },
   description:
     "Hypixel Studios Canada Inc. 提供的 Hytale 官方模组开发文档中文版。",

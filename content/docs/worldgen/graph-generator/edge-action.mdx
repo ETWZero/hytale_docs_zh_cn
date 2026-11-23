@@ -1,0 +1,145 @@
+---
+title: 边操作
+description: 在图的边（两个节点之间的连接）上运行的操作。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 边操作
+
+在图的边（两个节点之间的连接）上运行的操作。每个 EdgeAction 一次作用于一条边。下文将其称为「该边」。
+
+所有 EdgeAction 类型共有的参数：
+
+- Skip：boolean。跳过此操作及其子项。它不执行任何操作。
+- ExportAs：string。以此名称导出此 EdgeAction，使 Imported EdgeAction 可以引用它。
+
+---
+
+### Delete
+
+删除该边。
+
+性能影响：低。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### Empty
+
+不执行任何操作。
+
+性能影响：无。
+
+输入边界影响：无。
+
+无参数。
+
+---
+
+### Nodes
+
+在该边的两个节点上运行一个 [NodeAction](./node-action)。
+
+性能影响：低。
+
+输入边界影响：取决于子 NodeAction 的输入边界。
+
+参数：
+
+- NodeAction：NodeAction 槽位。在该边的两个节点上运行。
+
+---
+
+### Proxy
+
+插入一个相对于宿主节点定位的代理节点。这会把边一分为二。该操作控制边连接到宿主节点时的角度，并设置代理节点的内容。
+
+用例示例：
+
+- 一个洞穴房间，隧道只能从它的水平侧面进入，而绝不会从顶部以尖锐角度进入。
+
+  ![Example](/assets/official-documentation/worldgen/graph-generator/edge-action/proxy-cave-1.jpg)
+
+- 通往 POI 的道路粗壮且加固，而较远处的道路则细窄且斑驳。
+
+  ![Example](/assets/official-documentation/worldgen/graph-generator/edge-action/proxy-poi-1.jpg)
+
+HostNodeSelector 挑选宿主节点。该操作需要一个宿主，因此如果一条边的两个节点都没有被选中，它就会跳过该边。如果两个节点都被选中，该操作会为它们各插入一个代理节点，从而把边一分为三。
+
+Normal 是从宿主节点出发的向量，它为两个角度设定参考轴。如果 Normal 是零向量，该操作会改用正上方。
+
+AngleToNormal、SpinAngle 和 ProxyDistance 是[密度（Density）](https://docs.hytale.com/hytale-generator/density/)槽位。密度是一个十进制数值场，因此密度槽位可以在需要数字的任何地方提供一个数字。
+
+AngleToNormal 是 Normal 与从宿主节点到代理节点的新边之间的夹角。
+
+![Example](/assets/official-documentation/worldgen/graph-generator/edge-action/proxy-angle-to-normal-1.jpg)
+
+SpinAngle 让代理节点绕 Normal 旋转。该角度从原始边的方向开始测量。
+
+ProxyDistance 决定代理节点距宿主节点多远。MaxProxyDistance 是对该距离的性能上限。超过上限的 ProxyDistance 会被钳制到该上限，因此代理节点仍会被创建。
+
+性能影响：中到高。取决于 Normal、AngleToNormal、SpinAngle 和 ProxyDistance 槽位的性能开销。
+
+输入边界影响：随 MaxProxyDistance 以及子 HostNodeSelector 的输入边界增长。
+
+参数：
+
+- HostNodeSelector：[NodeSelector](./node-selector) 槽位。确定宿主节点。
+- Normal：[VectorProvider](https://docs.hytale.com/hytale-generator/vector-provider/) 槽位。以从宿主节点出发的向量设定参考轴。
+- AngleToNormal：Density 槽位。相对于 Normal 的角度，以度为单位。
+- SpinAngle：Density 槽位。绕 Normal 的角度，以度为单位。
+- ProxyDistance：Density 槽位。代理节点与宿主节点之间的距离。
+- MaxProxyDistance：大于或等于 `0.0` 的小数。对代理距离的性能上限。更大的距离会被钳制到此值。
+- ProxyContent：[ContentSupplier](./content-supplier) 槽位。用于代理节点的内容。
+- Seed：string。
+
+---
+
+### Selector
+
+在由其 [EdgeSelector](./edge-selector) 定义的一部分边上运行子 EdgeAction。
+
+性能影响：取决于子 EdgeSelector 和 EdgeAction 的性能开销。
+
+输入边界影响：取决于子 EdgeSelector 和 EdgeAction 的输入边界。
+
+参数：
+
+- EdgeSelector：EdgeSelector 槽位。定义边的子集。
+- EdgeAction：EdgeAction 槽位。要在该边子集上运行的操作。
+
+---
+
+### Splitter
+
+沿边插入间距均匀的新节点，并将它们连成一条链。因此，一个节点会把该边替换为两条边，两个节点替换为三条边，依此类推。
+
+性能影响：低到中等。随 NodeCount 增长。
+
+输入边界影响：无。
+
+参数：
+
+- NodeCount：大于或等于 `0` 的整数。要插入的节点数量。NodeCount 为 `0` 时边保持不变。
+- Content：ContentSupplier 槽位。新插入节点的内容。
+
+---
+
+### Imported
+
+导入一个已导出的 EdgeAction。
+
+性能影响：继承被导入资产的性能开销。
+
+输入边界影响：继承被导入资产的输入边界。
+
+参数：
+
+- Name：string。已导出资产的名称。

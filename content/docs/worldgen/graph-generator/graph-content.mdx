@@ -1,0 +1,101 @@
+---
+title: 图内容
+description: 图节点承载的内容，按内容类型拆分到具名图层中。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 图内容
+
+节点以 GraphContent 资产的形式承载其内容。[ContentSupplier](./content-supplier) 决定节点获得哪个 GraphContent，[GraphPass](./graph-pass) 将其附加。节点编辑器会将该资产显示为一个 NodeContent 节点。
+
+GraphContent 持有四个彼此独立的列表，每种内容类型一个：Density、Material、Prop Distribution 和 Positions。一个节点可以承载同一类型的多个条目，因此一张图可以供给多个读取器。
+
+## 内容条目
+
+所有四个列表中的条目都具有相同的三个参数：
+
+- 内容本身，位于以它的类型命名的槽位中：Density、MaterialProvider、PropDistribution 或 Positions。
+- Range：大于或等于 `0` 的小数。内容在节点周围生效的半径。
+- ContentLayer：string。此条目所属的图层。
+
+Range 是以方块为单位的半径。读取器会忽略任何距节点超过 Range 的位置上的条目。因此，Range 为 `0` 时覆盖不到任何位置。
+
+## 图层
+
+图层是一个名称。内容条目带有一个图层名，读取图的资产也带有一个图层名。两个名称必须相等，读取器才能找到该条目。比较是精确且区分大小写的。
+
+两侧的默认图层名都是 `""`，因此未命名条目会与未命名读取器配对。
+
+图层让一张图可以服务多个读取器。一个节点可以带有一个名为 `caves` 的 Density 条目，以及另一个名为 `overhangs` 的条目。每个 Graph Density 随后只读取自己的图层。
+
+图层名按内容类型分别限定作用域。每个列表都单独检索，因此名为 `caves` 的 Density 图层与名为 `caves` 的 Material 图层互不相关。
+
+如果一个列表中有两个条目的图层名相同，读取器会使用第一个条目。
+
+<Callout>
+  如果没有条目匹配读取器的图层名，读取器会得到空内容。不会记录任何日志，生成继续进行。因此，图层名拼写错误会给你一张照常生成、却不会向世界中添加任何内容的图。
+</Callout>
+
+## 读取器
+
+每种内容类型各有一个资产从图中读取内容。每一个都是其所属家族的 `Graph` 类型，并且都接收一个 ContentLayer：
+
+- [Graph Density](https://docs.hytale.com/hytale-generator/density/#graph) 混合范围内的每个条目。离采样位置越近的条目权重越大。
+- [Graph Material Provider](https://docs.hytale.com/hytale-generator/material-provider/#graph) 使用范围内最近节点上的条目。
+- [Graph Prop Distribution](https://docs.hytale.com/hytale-generator/prop-distribution/#graph) 合并范围内每个条目提供的物件。
+- [Graph Positions Provider](https://docs.hytale.com/hytale-generator/positions-provider/#graph) 合并范围内每个条目提供的位置。
+
+## 参数
+
+### ExportName
+
+- 类型：string
+- 安全值：`""`
+
+以此名称导出此 GraphContent。另一个 GraphContent 随后可以将 ImportName 设为相同名称。同一个名称导出两次会记录一条警告。
+
+### ImportName
+
+- 类型：string
+- 安全值：`""`
+
+导入以此名称导出的 GraphContent。被导入的内容会替换此资产上的其他所有参数。如果没有匹配该名称的导出，节点会获得默认内容。
+
+### DensityContent
+
+- 类型：内容条目列表
+- 安全值：`[]`
+
+持有节点承载的 Density 字段。Graph Density 会读取它们。
+
+### MaterialContent
+
+- 类型：内容条目列表
+- 安全值：`[]`
+
+持有节点承载的 Material Providers。Graph Material Provider 会读取它们。
+
+### PropDistributionContent
+
+- 类型：内容条目列表
+- 安全值：`[]`
+
+持有节点承载的 Prop Distributions。Graph Prop Distribution 会读取它们。
+
+### PositionsContent
+
+- 类型：内容条目列表
+- 安全值：`[]`
+
+持有节点承载的 Positions 资产。Graph Positions Provider 会读取它们。
+
+### ContentTags
+
+- 类型：字符串列表
+- 安全值：`[""]`
+
+为内容打标签，使 Set [ContentPredicate](./content-predicate) 可以对其测试。默认是一个空标签。

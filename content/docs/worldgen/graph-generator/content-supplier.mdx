@@ -1,0 +1,57 @@
+---
+title: 内容提供器
+description: 为给定上下文决定要提供什么内容。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+# 内容提供器
+
+为给定上下文决定要提供什么内容。ContentSupplier 只读取它所服务的节点，因此它从不对世界进行采样。本页没有任何类型会影响输入边界，因此下面的条目只列出性能影响。
+
+所有 ContentSupplier 类型共有的参数：
+
+- Skip：boolean。跳过此提供器及其子项。它提供默认内容。
+- ExportAs：string。以此名称导出此 ContentSupplier，使 Imported ContentSupplier 可以引用它。
+
+---
+
+### Constant
+
+始终提供相同的内容。
+
+性能影响：无。
+
+参数：
+
+- Content：[GraphContent](./graph-content) 槽位。要提供的内容。
+
+---
+
+### Weighted
+
+从带权重的 ContentSuppliers 列表中挑选内容。
+
+性能影响：继承其子 ContentSuppliers 的性能开销，并按权重取平均。
+
+参数：
+
+- Entries：条目列表。
+  - Weight：大于或等于 `0.0` 的小数。挑选此条目的概率，相对于列表中所有 Weight 之和。
+  - ContentSupplier：ContentSupplier 槽位。
+- Seed：string。
+
+---
+
+### Imported
+
+导入一个已导出的 ContentSupplier。
+
+性能影响：继承被导入资产的性能开销。
+
+参数：
+
+- Name：string。已导出资产的名称。
