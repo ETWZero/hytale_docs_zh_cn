@@ -70,15 +70,16 @@ https://drive.google.com/file/d/1GMJao4t_G92MGZewPErLILZWGK0G1Wd6/view?usp=shari
 - 你必须在该世界中拥有**管理员**权限。
   - 为此，请运行 `/op self`
 - 你必须处于**创造模式**。
-  - 按 `O` 键，O 代表 Orange。&#x20;
+  - 按 `O` 键，O是字母的那个 O。
+  - 注解：当然，可以使用命令 `/gamemode c` 进入创造模式，命令 `/gamemode a` 进入探索模式。
 
-生成资产定义了一组生成器，但仅凭它们你无法访问这些内容。目前你需要一个带有生成器的实例，才能访问你的作品。
+生成类资产定义了一组生成器，但仅凭它们你无法访问这些内容。目前你需要一个带有生成器的实例，才能访问你的作品。
 
 ```
 /Server/Instances/
 ```
 
-实例是独立的世界，玩家可以使用 `/instances` 命令加入。每个实例都有一个 `Instance.bson` 配置资产，用于指定要使用哪个生成器，以及其他与世界相关的设置。
+实例是独立的世界，玩家可以使用 `/instances` 命令加入。（注解：也可以通过创造模式的菜单进入可用的实例。）每个实例都有一个 `Instance.bson` 配置资产，用于指定要使用哪个生成器，以及其他与世界相关的设置。
 
 ```json
 {
@@ -110,11 +111,11 @@ https://drive.google.com/file/d/1GMJao4t_G92MGZewPErLILZWGK0G1Wd6/view?usp=shari
   ></source>
 </video>
 
-我们目前在编辑世界生成资产时使用 Hytale Node Editor。你可以在游戏内按 B 打开「内容创作」菜单来访问它。节点编辑器位于左上角的资产编辑器下拉菜单中。&#x20;
+我们目前在编辑世界生成资产时使用 Hytale 节点编辑器。你可以在游戏内按 B 打开“内容创作”菜单来访问它。节点编辑器位于左上角的资产编辑器下拉菜单中。&#x20;
 
 ![Node Editor 1](/assets/official-documentation/worldgen/worldgen-tutorial/biomes/node-editor-1.png)
 
-打开 Hytale Node Editor 后，你可以通过文件菜单打开生物群系：导航到 Biomes 目录，然后从你的资产包中选择一个。&#x20;
+打开 Hytale 节点编辑器后，你可以通过文件菜单打开生物群系：导航到 Biomes 目录，然后从你的资产包中选择一个。&#x20;
 
 ```
 /Server/HytaleGenerator/Biomes/
@@ -122,7 +123,7 @@ https://drive.google.com/file/d/1GMJao4t_G92MGZewPErLILZWGK0G1Wd6/view?usp=shari
 
 ### 生物群系资产结构
 
-每个生物群系都有一个根 Biome 节点，该节点分为 5 个结构。这里只做简要介绍，每个字段的更多信息可以在「世界生成概念」页面中找到。
+每个生物群系都有一个根 Biome 节点，该节点分为 5 个结构。这里只做简要介绍，每个字段的更多信息可以在“世界生成概念”页面中找到。
 
 ![Node Editor 2](/assets/official-documentation/worldgen/worldgen-tutorial/biomes/node-editor-2.png)
 
@@ -131,23 +132,23 @@ https://drive.google.com/file/d/1GMJao4t_G92MGZewPErLILZWGK0G1Wd6/view?usp=shari
 </Callout>
 
 <Tabs>
-<Tab value="地形">
+<Tab value="Terrain（地形）">
 计算生物群系地形物理形状的数学函数节点。
 </Tab>
 
-<Tab value="材质">
+<Tab value="Material Provider（材质提供器）">
   决定哪些材质（方块）构成生物群系地形的逻辑节点。
 </Tab>
 
-<Tab value="物件">
+<Tab value="Props（物件）">
   向地形添加预制件和装饰物等对象的函数节点。
 </Tab>
 
-<Tab value="环境">
+<Tab value="Environment Provider（环境提供器）">
   决定生物群系内给定坐标处环境资产的逻辑节点。该资产决定天气、NPC 生成和声音等内容。
 </Tab>
 
-<Tab value="色调">
+<Tab value="Tint Provider（染色提供器）">
 决定世界中某些方块可使用的颜色代码的逻辑函数节点。通常用于草和土壤。
 </Tab>
 </Tabs>

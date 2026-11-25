@@ -2,7 +2,11 @@
 
 本站点分叉自 HytaleModding 的 Official-documentation 部分。
 
-本站文档站与Hypixel Studios Canada, Inc.、HytaleModding没有任何关系，如果存在侵权，请联系Discord: etw_zero进行删除。
+本站文档站与Hypixel Studios Canada, Inc.、HytaleModding没有任何隶属关系，如果存在侵权，请联系Discord: etw_zero进行删除。
+
+This document is forked from HytaleModding and has been translated; it may be changed without prior notice.
+
+This documentation site is not affiliated with Hypixel Studios Canada, Inc. or HytaleModding in any way. If there is any infringement, please contact Discord: etw_zero for removal.
 
 This is a Next.js application generated with
 [Create Fumadocs](https://github.com/fuma-nama/fumadocs).

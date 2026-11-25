@@ -10,7 +10,7 @@ authors:
 
 # 密度
 
-### Constant
+### Constant（常量）
 
 输出一个常量值。
 
@@ -29,7 +29,7 @@ authors:
 
 ---
 
-### SimplexNoise2D
+### SimplexNoise2D（2D Simplex 噪声）
 
 从在 x/z 平面上变化的 2D 单纯形噪声场中输出一个范围在 \[-1, 1] 内的值。有关单纯形噪声的工作原理以及每个参数如何影响输出的更多细节，可以访问[此页面](https://cmaher.github.io/posts/working-with-simplex-noise/)。
 
@@ -54,7 +54,7 @@ authors:
     {
       name: "Scale",
       description:
-        "正的十进制小数。表示该场以方块为单位的周期距离。更大的值会把噪声场向外拉伸。一个不错的起始值是 50。",
+        "正的十进制小数。表示该场以方块为单位的周期距离。更大的值会把噪声场向外拉伸。一个不错的起始值是 50。（注解：该值即为沿 x/z 平面的噪声缩放值。）",
     },
     {
       name: "Octaves",
@@ -63,7 +63,7 @@ authors:
     },
     {
       name: "Seed",
-      description: "字符串",
+      description: "随机种子，类型是字符串。",
     },
   ]}
 />
@@ -448,7 +448,7 @@ AxialCurve 决定沿其 Y 轴（不是世界的 Y 轴）的密度值。AxialCurv
 
 RadialCurve 决定取决于到 Y 轴距离的密度值。这基本上可以决定 Cylinder 有多粗。
 
-下面是一个示例长方体（cuboid）及其资产。
+下面是一个示例圆柱体（Cylinder）及其资产。
 
 ![Example of Cylinder](/assets/official-documentation/worldgen/technical-hytale-generator/density/cylinder.png)
 
@@ -583,7 +583,7 @@ Shell Density 节点允许你根据方向和到原点的距离，定义该场原
 
 ### CurveMapper
 
-此节点将输入映射到一条 Curve 上。
+此节点将输入映射到一条 Curve （曲线）上。
 
 预期输入：
 
@@ -761,7 +761,155 @@ Shell Density 节点允许你根据方向和到原点的距离，定义该场原
 
 ---
 
-### Abs
+### Comparator（比较器）
+
+比较两个输入。如果第一个输入较小，输出为 -1；如果两个输入相等，输出为 0；如果第一个输入较大，输出为 1。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+此节点没有参数。
+
+---
+
+### Equal（相等）
+
+如果两个输入相等，输出为 1，否则为 0。当两个输入之间的差值至多为 Epsilon 时，它们被视为相等。使用 Epsilon 为 0 进行精确比较。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+参数：
+
+- Epsilon：大于或等于 0 的十进制数。两个输入之间仍被视为相等的最大差值。
+
+---
+
+### GreaterThan（大于）
+
+如果第一个输入大于第二个输入，输出为 1，否则为 0。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+此节点没有参数。
+
+---
+
+### GreaterOrEqual（大于或等于）
+
+如果第一个输入大于或等于第二个输入，输出为 1，否则为 0。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+此节点没有参数。
+
+---
+
+### LessThan（小于）
+
+如果第一个输入小于第二个输入，输出为 1，否则为 0。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+此节点没有参数。
+
+---
+
+### LessOrEqual（小于或等于）
+
+如果第一个输入小于或等于第二个输入，输出为 1，否则为 0。
+
+预期输入：2
+
+1. 输入 A。
+2. 输入 B。
+
+此节点没有参数。
+
+---
+
+### And（与）
+
+逻辑节点将每个输入读取为布尔值。值为 0 表示假，任何其他值表示真。
+
+如果每个输入都非零，输出为 1，否则为 0。如果未提供任何输入，输出为 0。
+
+预期输入：[0, 无穷)
+
+此节点没有参数。
+
+---
+
+### Or（或）
+
+如果至少一个输入非零，输出为 1，否则为 0。如果未提供任何输入，输出为 0。
+
+预期输入：[0, 无穷)
+
+此节点没有参数。
+
+---
+
+### Not（非）
+
+如果输入为 0，输出为 1，否则为 0。
+
+预期输入：1
+
+此节点没有参数。
+
+---
+
+### Nor（或非）
+
+如果每个输入都为 0，输出为 1，否则为 0。这是 Or 节点的取反。如果未提供任何输入，输出为 1。
+
+预期输入：[0, 无穷)
+
+此节点没有参数。
+
+---
+
+### Xor（异或）
+
+如果非零输入的数量为奇数，输出为 1，否则为 0。当有两个输入时，仅当其中一个输入非零时输出 1。
+
+预期输入：[0, 无穷)
+
+此节点没有参数。
+
+---
+
+### Selector（选择器）
+
+根据条件输入输出两个 Density 字段（密度场）之一。如果条件非零，输出为 Then 输入。否则输出为 Else 输入。仅计算选中的分支，因此你可以使用此节点跳过开销大的字段。
+
+此节点需要全部三个输入。如果你提供的输入数量不同，输出为 0。
+
+预期输入：3
+
+1. Then。
+2. Else。
+3. Condition。
+
+此节点没有参数。
+
+---
+
+### Abs（取绝对值）
 
 输出是输入的绝对值。
 
@@ -970,6 +1118,27 @@ Shell Density 节点允许你根据方向和到原点的距离，定义该场原
     },
   ]}
 />
+
+---
+
+### Trig
+
+The output is a trigonometric function of the input. Use this node to make a Density field periodic or wave shaped.
+
+The node reads the input in radians, after it multiplies the input by InputScale. Density values usually stay near [-1, 1]. That range is less than a fifth of a radian cycle, so a raw input gives an almost straight line. Set InputScale to about 6.28 to sweep one full cycle over that range.
+
+The output is always a finite value:
+
+- Asin and Acos clamp the input to [-1, 1]. An input outside that range gives the value at the nearest boundary.
+- Tan clamps the output near its asymptotes.
+
+Expected Inputs: 1
+
+Parameters:
+
+- Function: one of Sin, Cos, Tan, Asin, Acos or Atan. The name is case sensitive.
+- InputScale: the factor applied to the input before the function. A good starting value would be 6.28.
+
 
 ---
 
@@ -1445,6 +1614,24 @@ _示例：假设你有一个在其原点 {0, 0, 0} 周围创建球体的密度�
     },
   ]}
 />
+
+---
+
+### Graph
+
+Reads a Density from the content that graph nodes carry. Every entry within Range of the sampled position contributes, and entries closer to that position get more weight. See GraphContent for how content and layers work.
+
+Expected Inputs: 0
+
+Parameters:
+
+-   GraphGenerator: GraphGenerator slot. The graph to read.
+-   ContentLayer: string. The Density layer to read from each node's content.
+-   BackgroundValue: decimal number. Sets the value returned where no content is in range.
+-   TransitionSlope: decimal number. Sets how steeply the weight rises between the edge of the Range and the node. A safe starting value is `2.5`.
+-   TransitionOffset: decimal number. Shifts the weight curve. Positive values move it toward the node. A safe starting value is `0`.
+-   TransitionSmooth: decimal number greater than or equal to `0`. Softens the curve where the weight reaches its maximum. A safe starting value is `0.2`.
+-   QueryBufferCapacity: integer greater than `0`. Sets how many node lookups stay in memory. A safe starting value is `3`.
 
 ---
 

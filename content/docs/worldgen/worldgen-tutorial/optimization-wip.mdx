@@ -1,11 +1,11 @@
 ---
-title: 优化（开发中）
+title: 性能优化（开发中）
 description: 关于世界生成内容性能优化的持续更新文档。
 ---
 
 # 性能优化
 
-世界生成器的设计目标是让用户拥有绝对控制权，从而可以自由创建他们想要的世界。然而，这也让用户可以自由地制作极其消耗资产的生物群系。这意味着用户必须了解哪些功能和做法开销更大，以及如何使用它们才能让世界生成内容获得最佳性能。
+世界生成器的设计目标是让用户拥有绝对控制权，从而可以自由创建他们想要的世界。然而，这也让用户可以自由地制作极其消耗资计算资源的生物群系。这意味着用户必须了解哪些功能和做法开销更大，以及如何使用它们才能让世界生成内容获得最佳性能。
 
 在本文档中，我们介绍一些用于提升性能的高层技巧，并指出潜在的陷阱。有关此处讨论的节点的更详细信息，请参阅技术文档。我们建议用户在自己的内容中尝试不同的技巧，并使用性能报告来衡量改进效果。
 
@@ -52,14 +52,25 @@ Content Generation: # ms
 仅生成内容所花费的时间，不包括将生成的数据传输到游戏世界所花费的时间。这是你可以通过优化世界生成资产最大程度掌控的数值。
 
 ```
+Static Bounds Initialization: # ms
+Dynamic Bounds Initialization: # ms
+```
+
+静态和动态阶段上下文边界初始化。
+
+`Static Bounds Initialization`（静态边界初始化）受资产的影响不大。
+`Dynamic Bounds Initialization`（动态边界初始化）受运行时节点中区块和物件上下文精度选项的开销影响。
+
+
+```
 ExampleStage (Stage #): # ms
 ```
 
 每个阶段完成所需的时间。各阶段按顺序依次运行。该指标受两个相互叠加的因素影响：
 
 - 该阶段的输出大小。
-  - 输出大小越大，开销就越高。
-  - 输出大小指标列在报告的「上下文依赖」（Context Dependency）部分中。
+  - `Average Actual Output Size`（输出大小）越大，开销就越高。
+  - 输出大小指标列在报告的“上下文依赖”（Context Dependency）部分中。
   - 输出大小由所有编号大于该阶段的阶段决定。例如，阶段 2 的输出大小由阶段 3、4、5、6 等决定。
 - 内容本身的成本。换句话说，它尝试生成的内容有多昂贵？优化其资产会降低该指标。以下是影响每个阶段性能的内容资产：
   - BiomeStage
@@ -78,19 +89,30 @@ ExampleStage (Stage #): # ms
     - 每个生物群系的 Environment Provider。
 
 ```
-ExampleStage (Stage #):
-    Output Size (Buffer Column): {x=24, z=18}
-    Output Size (Chunk Column): {x=6.0, z=4.5}
+ExampleStage (Stage 2):
+	Maximum Possible Output Size (Buffer Column): {x=14, z=14}
+	Maximum Possible Output Size (Chunk Column): {x=3.5, z=3.5}
+	Average Actual Output Size (Buffer Column): {x=11.77, z=11.77}
+	Average Actual Output Size (Chunk Column): {x=2.94, z=2.94}
+	Total Buffers Generated: 18171
 ```
 
-Output Size 指标告诉我们每个阶段每次调用必须生成多大的区域。在此示例中，Terrain Stage 输出的区域为 6 乘 4.5 个区块。世界生成会尽可能多地复用它，因此通常最终不必生成整个区域，但区域越大，性能开销仍然越高。降低 Output Size 指标将改善该阶段的性能指标。
+Output Size（输出大小）指标告诉我们每个阶段每次调用必须生成多大的区域。
 
-- 目前，Output Size 指标的主要贡献者是 Prop 阶段中各 Prop 的总大小。请参阅本文档的「物件」部分。
+- `Maximum Possible Output Size` 告诉我们它最大能达到多大。
+- `Average Actual Output Size` 告诉我们此阶段在采样区块上的实际输出大小。
+- `Total Buffers Generated` 告诉我们此阶段在采样区块上确切生成了多少个缓冲区。
+
+在此示例中，ExampleStage 最大可输出 `3.5` x `3.5` 个区块的区域大小，但在实际采样到的区块上，它平均输出的区域大小为 `2.94` x `2.94` 个区块。
+
+降低 `Average Actual Output Size` 会改善阶段的性能指标。要减少某个阶段的 `Output Size`，必须减少其后续阶段所需的上下文大小。
+
+- 目前，Output Size 指标的主要贡献者是 Prop 阶段中各 Prop 的总大小。请参阅本文档的“物件”部分。
 - BiomeStage 的另一个影响因素是世界结构的 DefaultTransitionDistance 和 MaxBiomeEdgeDistance 值。
 
 解读报告时的重要提示：
 
-- 使用 Sample Count 至少为 500 的报告以保证准确性。
+- 使用 `Sample Count` 至少为 500 的报告以保证准确性。
 - 世界中已探索位置的内容会影响统计数据。例如，如果你恰好只探索了包含低成本生物群系的区域，这些数值可能看起来比整个世界中的实际情况更好。为缓解这一点：
   - 探索世界中的更多区域。
   - 在不同的资产改动之间使用相同的种子和位置来衡量改进效果。
@@ -101,69 +123,42 @@ Output Size 指标告诉我们每个阶段每次调用必须生成多大的区�
 
 ### 地形
 
-**借助 Mix 聚焦高开销密度**
+**借助 Mix（混合）聚焦高开销密度**
 
-<table>
-  <tbody>
-    <tr>
-      <td style={{ width: "66.67%", verticalAlign: "top" }}>
-        <p>
-          世界中的每个方块都会计算密度。你可以通过将密度配置中开销较大的部分限制在需要它的特定区域，来降低其成本。你可以将垂直和水平方向上的这种做法结合起来，把高开销的场隔离到尽可能小的区域。
-        </p>
-        <p>一些示例应用：</p>
-        <ul>
-          <li>
-            在你地形最高点之上。该区域完全是空的，不需要计算你地形的密度。
-          </li>
-          <li>在地下省略生成你的地表密度场。</li>
-          <li>
-            局部存在于某个区域的昂贵地形特征可以被遮罩掉。
-          </li>
-        </ul>
-      </td>
-      <td style={{ width: "33.33%", verticalAlign: "top" }}>
-        <img
-          src="/assets/official-documentation/worldgen/optimization/1.png"
-          alt="Density optimization example"
-        />
-      </td>
-    </tr>
-  </tbody>
-</table>
+世界中的每个方块都会计算密度。你可以通过将密度配置中开销较大的部分限制在需要它的特定区域，来降低其成本。你可以将垂直和水平方向上的这种做法结合起来，把高开销的场隔离到尽可能小的区域。
+
+一些示例应用：
+
+- 在你地形最高点之上。该区域完全是空的，不需要计算你地形的密度。
+- 在地下省略生成你的地表密度场。
+- 对于局部于某一区域的高开销地形特征，可以将其遮罩掉。识别这些特征，用低成本的密度场遮罩它们，并利用该遮罩在其活动区域之外混入成本更低的场。
+
+<img
+  src="/assets/official-documentation/worldgen/optimization/1.png"
+  alt="Density optimization example"
+/>
+
+为了覆盖前两种情况，在 Biomes（生物群系）的根节点使用 Mix（混合），将地形最高点以上的区域替换为值为 -1 的 Constant Density（常量密度）。对地下区域做同样处理，但使用值为 1 的 Constant Density。
+
+当你想在 Biome（生物群系）内不同的 Density（密度）效果之间过渡时，优先使用 Mix（混合），而不是 Sum（求和）、Min（最小值）或 Max（最大值）。Mix（混合）会在不需要计算的区域禁用场，而其他方法不会。
 
 **减少密度采样**
 
-<table>
-  <tbody>
-    <tr>
-      <td style={{ width: "66.67%", verticalAlign: "top" }}>
-        <p>
-          在不需要的情况下为每个坐标计算密度场可能是浪费的。我们建议使用 YSampled 来减少垂直方向的计算次数。
-        </p>
-        <p>
-          对于采样分辨率在视觉上不明显的高开销密度场，这种做法效果很好。不过，对于细节更丰富的场，可能需要减小采样距离。
-        </p>
-        <p>
-          你还可以使用混合方法：根据所需的细节程度，通过 Mix 在不同区域混合场的采样版本和非采样版本。一些示例应用：
-        </p>
-        <ul>
-          <li>
-            如果你需要在水位附近获得更高精度，可以在岸边附近使用非采样场，而在其他所有地方使用采样场。
-          </li>
-          <li>
-            如果你需要某个场在兴趣点（POI）附近保持精确，但在更远处可以不太精确，这可以通过 PositionsCellNoise 来控制 Mix 来实现。
-          </li>
-        </ul>
-      </td>
-      <td style={{ width: "33.33%", verticalAlign: "top" }}>
-        <img
-          src="/assets/official-documentation/worldgen/optimization/2.png"
-          alt="YSampled optimization example"
-        />
-      </td>
-    </tr>
-  </tbody>
-</table>
+在不需要的情况下为每个坐标计算密度场可能是浪费的。我们建议使用 YSampled 来减少垂直方向的计算次数。
+
+对于采样分辨率在视觉上不明显的高开销密度场，这种做法效果很好。不过，对于细节更丰富的场，可能需要减小采样距离。
+
+作为一种简单的初步方法，将 YSampled 放在你的 Biome 的 Density 的根节点处。如果这在你当前的设置中效果不佳，例如出现了不想要的瑕疵，那就改为将 YSampled 更精确地添加到 Density 的各个单独部分中。
+
+你还可以使用混合方法：根据所需的细节程度，通过 Mix 在不同区域混合场的采样版本和非采样版本。一些示例应用：
+
+- 如果你需要在水位附近获得更高精度，可以在岸边附近使用非采样场，而在其他所有地方使用采样场。
+- 如果你需要某个场在兴趣点（POI）附近保持精确，但在更远处可以不太精确，这可以通过 PositionsCellNoise 来控制 Mix 来实现。
+
+<img
+  src="/assets/official-documentation/worldgen/optimization/2.png"
+  alt="YSampled optimization example"
+/>
 
 <Callout>
   为了获得最大的性能提升，我们建议使用 8 的 SampleDistance；在需要更高细节程度的区域使用 2 的 SampleDistance。请自由尝试并测量不同的值，以找到最适合你内容的值。
@@ -179,6 +174,8 @@ Cache Density 会记住有限数量的最近坐标及其密度值。该节点可
 - YOverride 节点的右侧。
 - 作为 CellValue 的 ReturnType 的 Density 子节点。根据 PositionsCellNoise 的配置，它可能受益于更大的缓存容量。
 - 位于 Density ReturnType 中 ChoiceDensity 的根部。根据 PositionsCellNoise 的配置，它可能受益于更大的缓存容量。
+
+3D 域情况下扭曲的 Density（密度）节点往往会使其所有子节点的 2D 缓存失效，这可能对性能产生显著影响。在可能的情况下，请使用 2D 扭曲代替 3D 扭曲。
 
 ### 材质
 
@@ -220,10 +217,17 @@ Cache Density 会记住有限数量的最近坐标及其密度值。该节点可
   </tbody>
 </table>
 
-- 你还可以将 FieldFunction Material Provider 与**低成本密度遮罩**结合使用，把高开销 Material Provider 的影响限制在世界中的特定区域。
-- 当你需要引用地形密度场来计算 Material Provider 中的梯度时，请使用 Terrain Density 节点。Terrain Density 节点会复用现有的地形密度缓冲区，因此比导入地形密度的根节点要便宜得多。
+其他尝试方法：
 
-### 物件
+- 你还可以将 FieldFunction Material Provider 与**低成本密度遮罩**结合使用，把高开销 Material Provider 的影响限制在世界中的特定区域。
+- 当你需要引用地形密度场来计算 Material Provider 中的梯度时，请使用 Terrain Density 节点。Terrain Density 节点会复用现有的地形密度缓冲区，因此比导入地形密度的根节点要便宜得多。它还会输出 Biomes 之间的插值场，而导入的节点不会。
+
+Density 梯度可能开销非常高，因为它会对每个位置解析子 Density 四次。
+
+- 确保你确实需要该梯度，并且无法在不使用它的情况下获得类似结果。
+- 通过尽可能多地遮罩掉它，来减少使用量。
+
+### 物件（原文补充未完成）
 
 Runtime 让各个物件可以彼此共享上下文。这会增加每个运行时的上下文依赖。第一个之后的每个 Runtime 都会增加对所有更低 Runtime 阶段以及非物件阶段的性能影响。一个 Runtime 中最大物件的水平尺寸在很大程度上决定了该 Runtime 的性能。一个物件的总大小是其 Scanner、Pattern 和 Content 之和。减小这三者中任何一个的水平尺寸都会减小总大小。
 

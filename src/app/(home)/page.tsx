@@ -40,13 +40,13 @@ const sections = [
   },
   {
     href: "/docs/worldgen",
-    title: "世界生成",
+    title: "世界生成 V2",
     description: "资产包、世界生成教程与技术生成器参考。",
     icon: Earth,
   },
   {
     href: "/docs/custom-ui/type-documentation",
-    title: "类型文档",
+    title: "UI 元素文档",
     description: "UI 元素、枚举与属性类型的快速查阅表。",
     icon: LayoutGrid,
   },
@@ -70,16 +70,15 @@ export default function HomePage() {
       <section className="mx-auto flex w-full max-w-5xl flex-col items-center px-6 pt-20 pb-16 text-center md:pt-28">
         <span className="border-fd-primary/30 bg-fd-primary/10 text-fd-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
           <Sparkles className="size-3.5" />
-          Hypixel Studios 官方文档的中文翻译
+          由 HytaleCN 中文社区贡献
         </span>
 
         <h1 className="mt-6 text-4xl font-bold tracking-tight md:text-6xl">
-          来自 Hytale 的官方文档
+          Hytale 官方文档的中文社区翻译
         </h1>
 
         <p className="text-fd-muted-foreground mt-5 max-w-2xl text-base leading-7 md:text-lg">
-          由 Hypixel Studios Canada Inc. 提供的 Hytale 官方模组开发文档中文翻译，
-          涵盖 NPC、自定义 UI 与世界生成。
+          分叉自 HytaleModding 托管的官方文档，并补充了原站缺失的部分官方文档页面（主要是Graph Generator，即图生成器），涵盖 NPC、自定义 UI 与世界生成等内容。本站与 HytaleModding 和 Hypixel Studios Canada Inc. 没有任何隶属关系。
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -91,15 +90,15 @@ export default function HomePage() {
             <ArrowRight className="size-4" />
           </Link>
           <Link
-            href="/docs/npc-doc"
+            href="/docs/worldgen/graph-generator"
             className="border-fd-border bg-fd-card/60 text-fd-foreground inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent"
           >
-            NPC 元数据
+            世界生成 V2 的图生成器
           </Link>
         </div>
 
         <p className="text-fd-muted-foreground mt-6 max-w-2xl text-xs leading-5">
-          本站为社区中文翻译，与 Hypixel Studios Canada, Inc. 及
+          本站为 HytaleCN 中文社区贡献的中文翻译，与 Hypixel Studios Canada, Inc. 及
           HytaleModding 无隶属关系。
         </p>
       </section>
@@ -169,8 +168,26 @@ export default function HomePage() {
 
       <footer className="border-fd-border mt-auto border-t">
         <div className="text-fd-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-3 px-6 py-8 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p>Hytale 文档的中文社区翻译中文版，由社区翻译维护</p>
+          <p>Hytale 文档的中文社区翻译中文版，由中文社区翻译维护</p>
           <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="https://docs.hytale.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-fd-primary inline-flex items-center gap-1.5 transition-colors"
+            >
+              Hytale 官方文档原站
+              <ExternalLink className="size-3" />
+            </a>
+            <a
+              href="https://hytalecn.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-fd-primary inline-flex items-center gap-1.5 transition-colors"
+            >
+              HytaleCN
+              <ExternalLink className="size-3" />
+            </a>
             <a
               href="https://hytalemodding.dev"
               target="_blank"

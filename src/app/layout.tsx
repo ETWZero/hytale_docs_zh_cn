@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Hytale 文档的中文社区翻译",
   },
   description:
-    "Hypixel Studios Canada Inc. 提供的 Hytale 官方模组开发文档中文版。",
+    "分叉自 HytaleModding 的 Hytale 官方模组开发文档中文翻译版，在此基础上同步官方网站的文档。",
 };
 
 export const viewport: Viewport = {
