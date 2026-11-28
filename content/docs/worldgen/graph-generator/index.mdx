@@ -10,11 +10,11 @@ authors:
 
 # 图生成器
 
-图生成器（Graph Generator）会构建一张由相互连接的节点组成的程序化图。每个节点都承载内容，例如一个[密度（Density）](https://docs.hytale.com/hytale-generator/density/)或一个[物件分布（Prop Distribution）](https://docs.hytale.com/hytale-generator/prop-distribution/)。通过图，你可以控制这些内容所在的位置以及它们如何连接。
+图生成器（Graph Generator）会构建一张由相互连接的节点组成的程序化图。每个节点都承载内容，例如一个[密度（Density）](./technical-hytale-generator/density)或一个[物件分布（Prop Distribution）](./technical-hytale-generator/prop-distributions)。通过图，你可以控制这些内容所在的位置以及它们如何连接。
 
 ![Example](/assets/official-documentation/worldgen/graph-generator/graph-generator/graph-generator-1.jpg)
 
-这张图由一系列[图通道（Graph Pass）](./graph-pass)逐步构建。每个通道都会修改图，直到它达到最终形态。例如：
+这张图由一系列[图通道（Graph Pass）](./graph-generator/graph-pass)逐步构建。每个通道都会修改图，直到它达到最终形态。例如：
 
 1. 第一个通道放置一些空节点。
 2. 第二个通道连接彼此靠近的节点。

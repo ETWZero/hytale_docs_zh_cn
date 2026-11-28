@@ -9,6 +9,8 @@ authors:
 
 <OfficialDocumentationNotice />
 
+<Callout type="info">官方原文链接：https://docs.hytale.com/hytale-generator/block-mask/</Callout>
+
 #### 源材质与目标材质说明
 
 如果你尝试在水中放置砖块，那么砖块就是源材质，水就是目标材质。
@@ -35,34 +37,8 @@ Advanced 规则会针对特定方块集合覆盖上面的规则。
 
 参数：
 
-<table>
-  <thead>
-    <tr>
-      <th width="165.3564453125">名称</th>
-      <th width="178.84161376953125">类型</th>
-      <th>描述</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>DontPlace</td>
-      <td>BlockSet 槽位</td>
-      <td>此集合中的源材质不会被放置。</td>
-    </tr>
-    <tr>
-      <td>DontReplace</td>
-      <td>BlockSet 槽位</td>
-      <td>
-        默认情况下，源材质无法替换此集合中的目标材质。
-      </td>
-    </tr>
-    <tr>
-      <td>Advanced</td>
-      <td>规则列表</td>
-      <td>
-        按方块集合进行的覆盖。每条规则包含一个 Source BlockSet 和一个
-        CanReplace BlockSet。
-      </td>
-    </tr>
-  </tbody>
-</table>
+- DontPlace: BlockSet slot。此集合中的源材质将不会被放置。
+- DontReplace: BlockSet slot。默认情况下，源材质无法替换此集合中的目标材质。
+- Advanced: 规则列表。按 BlockSet 进行覆盖。每条规则包含一个 Source BlockSet 和一个 CanReplace BlockSet。
+  - Source: BlockSet slot。标识该规则适用于哪些源材质。
+  - CanReplace: BlockSet slot。确定这些源可以替换哪些目标材质。

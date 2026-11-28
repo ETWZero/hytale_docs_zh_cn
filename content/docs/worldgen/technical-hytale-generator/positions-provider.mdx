@@ -6,7 +6,7 @@ authors:
     url: "https://hytale.com"
 ---
 
-# 位置提供器
+<Callout type="info">官方原文链接：https://docs.hytale.com/hytale-generator/positions-provider/</Callout>
 
 ### TriangularGrid2d
 
@@ -133,6 +133,20 @@ authors:
     </tr>
   </tbody>
 </table>
+
+---
+
+### DirectionalJitter
+
+沿一个方向添加抖动。每个位置仅沿 Direction 向量移动。
+
+参数：
+
+- Positions: PositionProvider 槽位。要抖动的位置。
+- Magnitude: 十进制数（>= `0`）。抖动时每个位置允许从其原始位置移动的最大距离。每个位置的实际移动距离在 `0` 到 Magnitude 之间随机。
+- Direction: 3D 十进制向量。位置移动所沿的方向。仅向量的方向重要，其长度不重要。
+- IsBidirectional: 布尔值。如果为 `true`，位置可以沿 Direction 双向移动。如果为 `false`，则仅沿 Direction 指向的方向移动。
+- Seed: 字符串。
 
 ---
 
@@ -462,6 +476,20 @@ MovementBounds 限制每个位置可能的移动范围。如果向量指向其 M
 
 ---
 
+### Framework
+
+从 World Structure 的 Framework 提供一个命名的 Positions 字段。使用此节点可在世界的 Biomes 之间共享一个 Positions 字段。
+
+引用的条目是 World Structure 资产的 Positions Framework 模块条目。
+
+如果没有条目使用该名称，则此节点不提供任何位置。
+
+参数：
+
+- Name: string。要引用的 Framework Positions 条目名称。
+
+---
+
 ### Union
 
 将所有位置合并为单个 Positions 场。
@@ -533,9 +561,20 @@ MovementBounds 限制每个位置可能的移动范围。如果向量指向其 M
 
 ---
 
+### Graph
+
+从图节点所携带的内容中读取一个 PositionProvider。Range 内的每个节点都会贡献其位置，结果会被合并。有关内容和层如何工作的信息，请参阅[GraphContent](./graph-generator/graph-content/)。
+
+参数：
+
+- GraphGenerator：[GraphGenerator](./graph-generator/) 槽位。要读取的图。
+- ContentLayer：字符串。要从每个节点的内容中读取的位置层。
+
+---
+
 ### Imported
 
-导入导出的 PositionsProvider。
+导入已经导出的 PositionsProvider。
 
 #### 参数：
 

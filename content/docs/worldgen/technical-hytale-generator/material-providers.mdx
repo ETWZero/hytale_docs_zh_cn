@@ -6,6 +6,8 @@ authors:
     url: "https://hytale.com"
 ---
 
+<Callout type="info">官方原文链接：https://docs.hytale.com/hytale-generator/material-provider/</Callout>
+
 # 材质提供器
 
 ### Constant
@@ -522,9 +524,21 @@ Condition 的 `ContextToCheck` 参数选择该 Condition 查询哪个上下文�
 
 ---
 
+### Graph
+
+从图节点所携带的内容中读取材质提供器。在采样位置范围内最近的节点获胜，其内容提供材质。有关内容和层如何工作的信息，请参阅[GraphContent](./graph-generator/graph-content/)。
+
+参数：
+
+- GraphGenerator：[GraphGenerator](./graph-generator/) 槽位。要读取的图。
+- ContentLayer：字符串。要从每个节点的内容中读取的材质层。
+- QueryBufferCapacity：大于 `0` 的整数。设置内存中保留多少个节点查找。一个安全的起始值是 `3`。
+
+---
+
 ### Imported
 
-导入导出的材质提供器。
+导入经过导出的材质提供器。
 
 参数：
 

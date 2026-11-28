@@ -78,7 +78,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-fd-muted-foreground mt-5 max-w-2xl text-base leading-7 md:text-lg">
-          分叉自 HytaleModding 托管的官方文档，并补充了原站缺失的部分官方文档页面（主要是Graph Generator，即图生成器），涵盖 NPC、自定义 UI 与世界生成等内容。本站与 HytaleModding 和 Hypixel Studios Canada Inc. 没有任何隶属关系。
+          分叉自 HytaleModding 托管的官方文档，并补充了原站缺失的部分官方文档页面（主要是Graph Generator，即图生成器），涵盖 NPC、自定义 UI 与世界生成等内容。
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -98,8 +98,7 @@ export default function HomePage() {
         </div>
 
         <p className="text-fd-muted-foreground mt-6 max-w-2xl text-xs leading-5">
-          本站为 HytaleCN 中文社区贡献的中文翻译，与 Hypixel Studios Canada, Inc. 及
-          HytaleModding 无隶属关系。
+          本站为 HytaleCN 中文社区贡献的中文翻译，与 Hypixel Studios Canada, Inc. 及 HytaleModding 无隶属关系。
         </p>
       </section>
 
