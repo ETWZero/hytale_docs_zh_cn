@@ -8,6 +8,8 @@ authors:
 
 <OfficialDocumentationNotice />
 
+<Callout type="info">官方原文链接：https://docs.hytale.com/hytale-generator/graph-generator/graph-generator/</Callout>
+
 # 图生成器
 
 图生成器（Graph Generator）会构建一张由相互连接的节点组成的程序化图。每个节点都承载内容，例如一个[密度（Density）](./technical-hytale-generator/density)或一个[物件分布（Prop Distribution）](./technical-hytale-generator/prop-distributions)。通过图，你可以控制这些内容所在的位置以及它们如何连接。
@@ -32,7 +34,7 @@ authors:
 
 ### Passes
 
-- 类型：GraphPass 槽位列表
+- 类型：[GraphPass](./graph-generator/graph-pass) 槽位列表
 
 按运行顺序列出构建图的各个通道。每个通道都可以读取图并写入图。它看到的是前面所有通道构建出的图状态。它所做的修改会被列表中的下一个通道看到。
 
