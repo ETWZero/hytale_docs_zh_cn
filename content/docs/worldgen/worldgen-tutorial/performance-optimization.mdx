@@ -1,0 +1,228 @@
+---
+title: 性能优化
+description: 关于世界生成内容性能优化的持续更新文档。
+---
+
+<Callout type="info">官方原文链接：https://docs.hytale.com/creating-content/world-generation/performance-optimization/</Callout>
+
+世界生成器的设计目标是让用户拥有绝对控制权，从而可以自由创建他们想要的世界。然而，这也让用户可以自由地制作极其消耗计算资源的生物群系。这意味着用户必须了解哪些功能和做法开销更大，以及如何使用它们才能让世界生成内容获得最佳性能。
+
+在本文档中，我们介绍一些用于提升性能的高层技巧，并指出潜在的陷阱。有关此处讨论的节点的更详细信息，请参阅[节点参考](../hytale-generator)。我们建议你在自己的内容中尝试不同的技巧，并使用性能报告来衡量改进效果。
+
+<Callout>
+  这是一份持续更新的文档，会随时间推移不断扩充和完善。
+</Callout>
+
+### 性能报告 [#performance-report]
+
+世界生成会按照几个可配置的采样数量间隔，将性能报告打印到日志中。一旦生成了特定数量的区块，它就会对所有这些区块的性能统计求平均，并打印一份报告。
+
+把精力集中在性能报告中耗时最长的部分会很有帮助。
+
+要查看报告，你必须打开世界的日志：
+
+1. 在世界选择菜单中右键点击你的世界。
+2. 打开世界所在的文件夹。
+3. 进入 `logs` 目录并打开最新的日志。
+
+#### 指标明细 [#metrics-breakdown]
+
+在报告中，你会看到大量信息。以下是你可以通过优化世界生成资产最大程度掌控的部分。
+
+```
+Sample Count: 500
+```
+
+本报告中生成并参与平均的区块数量。为了获得更好的准确性，我们建议使用 Sample Count 至少为 500 的报告。
+
+```
+Total: # ms
+```
+
+世界生成将一个区块的内容生成并传输到世界中所花费的总时间。
+
+```
+Content Generation: # ms
+```
+
+仅生成内容所花费的时间，不包括将生成的数据传输到游戏世界所花费的时间。这是你可以通过优化世界生成资产最大程度掌控的数值。
+
+```
+Static Bounds Initialization: # ms
+Dynamic Bounds Initialization: # ms
+```
+
+静态阶段和动态阶段的上下文边界初始化。
+
+- `Static Bounds Initialization`（静态边界初始化）受资产的影响不大。
+- `Dynamic Bounds Initialization`（动态边界初始化）受运行时（Runtime）节点中 `Chunk` 和 `Prop` 上下文精度（Context Precision）选项的开销影响。
+
+```
+ExampleStage (Stage #): # ms
+```
+
+每个阶段完成所需的时间。各阶段按顺序依次运行。该指标受两个相互叠加的因素影响：
+
+- 该阶段的输出大小（Output Size）。
+  - `Average Actual Output Size`（平均实际输出大小）越大，开销就越高。
+  - 输出大小指标列在报告的“上下文依赖”（Context Dependency）部分中。
+  - 输出大小由所有编号大于该阶段的阶段决定。例如，阶段 2 的输出大小由阶段 3、4、5、6 等决定。
+- 内容本身的成本。换句话说，它尝试生成的内容有多昂贵？优化其资产会降低该指标。以下是影响每个阶段性能的内容资产：
+  - BiomeStage
+    - 世界结构（World Structure）的生物群系分布图密度（Biome map Density）。它以 2D 方式生成，因此相对便宜，但在输出大小较大时会变得显著。
+  - BiomeDistanceStage
+    - 世界结构的 DefaultTransitionDistance 和 MaxBiomeEdgeDistance 值。
+  - TerrainStage
+    - 世界结构的 DefaultTransitionDistance 和 MaxBiomeEdgeDistance 值，因为在生物群系之间的过渡区域，地形会被计算两次：每个生物群系各一次。
+    - 每个生物群系的地形密度。
+    - 每个生物群系的材质提供器（Material Provider）。
+  - PropStage #
+    - 每个生物群系内索引为 # 的物件运行时（Prop Runtime）。
+  - TintStage
+    - 每个生物群系的 Tint Provider。
+  - EnvironmentStage
+    - 每个生物群系的 Environment Provider。
+
+```
+ExampleStage (Stage 2):
+	Maximum Possible Output Size (Buffer Column): {x=14, z=14}
+	Maximum Possible Output Size (Chunk Column): {x=3.5, z=3.5}
+	Average Actual Output Size (Buffer Column): {x=11.77, z=11.77}
+	Average Actual Output Size (Chunk Column): {x=2.94, z=2.94}
+	Total Buffers Generated: 18171
+```
+
+输出大小（Output Size）指标告诉我们每个阶段每个区块必须生成多大的区域。
+
+- `Maximum Possible Output Size` 告诉我们它最大能达到多大。
+- `Average Actual Output Size` 告诉我们此阶段在采样区块上的实际输出大小。
+- `Total Buffers Generated` 告诉我们此阶段在采样区块上确切生成了多少个缓冲区。
+
+在此示例中，ExampleStage 最大可输出 `3.5` × `3.5` 个区块的区域大小，但在实际采样到的区块上，它平均输出的区域大小为 `2.94` × `2.94` 个区块。
+
+降低 `Average Actual Output Size` 会改善阶段的性能指标。要减少某个阶段的输出大小，必须减少其后续阶段所需的上下文大小。
+
+- 目前，输出大小指标的主要贡献者是物件阶段（Prop Stage）中各物件的总大小。请参阅[物件](#props)。
+- BiomeStage 的另一个影响因素是世界结构的 [`DefaultTransitionDistance`](../technical-hytale-generator/world-structure#defaulttransitiondistance) 和 [`MaxBiomeEdgeDistance`](../technical-hytale-generator/world-structure#maxbiomeedgedistance) 值。
+
+解读报告时的重要提示：
+
+- 使用 `Sample Count` 至少为 500 的报告以保证准确性。
+- 世界中已探索位置的内容会影响统计数据。例如，如果你恰好只探索了包含低成本生物群系的区域，这些数值可能看起来比整个世界中的实际情况更好。为缓解这一点：
+  - 探索世界中的更多区域。
+  - 在不同的资产改动之间使用相同的种子和位置来衡量改进效果。
+- 计算机的 CPU 和内存规格以及散热情况会直接影响这些指标。在比较报告时必须考虑这些因素。
+- 传送或创建世界后的第一个区块会比平均耗时更长，因为它必须从零初始化上下文。后续区块的性能会更快。
+
+### 地形 [#terrain]
+
+#### 借助 Mix 聚焦高开销密度 [#focus-expensive-density-by-leveraging-mix]
+
+世界中的每个方块都会计算密度。你可以通过将密度配置中开销较大的部分限制在需要它的特定区域，来降低其成本。你可以将垂直和水平方向上的这种做法结合起来，把高开销的场隔离到尽可能小的区域。
+
+一些示例应用：
+
+- 在你地形最高点之上。该区域完全是空的，不需要计算你地形的密度。
+- 在地下省略生成你的地表密度场。
+- 对于局部于某一区域的高开销地形特征，可以将其遮罩掉。识别这些特征，用低成本的密度场遮罩它们，并利用该遮罩在其活动区域之外混入成本更低的场。
+
+![地形剖面示意图：地形最高点之上的空区域，以及 Y=0 之下的实心区域](/assets/official-documentation/worldgen/optimization/1.png)
+
+为了覆盖前两种情况，在生物群系的根节点使用 [Mix](../technical-hytale-generator/density#mix)，将地形最高点以上的区域替换为值为 -1 的 [Constant](../technical-hytale-generator/density#constant常量) 密度。对地下区域做同样处理，但使用值为 1 的 Constant 密度。
+
+当你想在生物群系内不同的密度效果之间过渡时，优先使用 [Mix](../technical-hytale-generator/density#mix)，而不是 [Sum](../technical-hytale-generator/density#sum)、[Min](../technical-hytale-generator/density#min) 或 [Max](../technical-hytale-generator/density#max)。Mix 会在不需要计算的区域禁用场，而其他方法不会。
+
+#### 减少密度采样 [#reduce-density-samples]
+
+在不需要的情况下为每个坐标计算密度场可能是浪费的。我们建议使用 [YSampled](../technical-hytale-generator/density#ysampled) 来减少垂直方向的计算次数。
+
+对于分辨率在视觉上不明显的高开销密度场，这种做法效果很好。不过，对于细节更丰富的场，可能需要减小采样距离。
+
+作为一种简单的初步方法，将 YSampled 放在你的生物群系密度的根节点处。如果这在你当前的设置中效果不佳，例如出现了不想要的瑕疵，那就改为将 YSampled 更精确地添加到密度的各个单独部分中。
+
+你还可以使用混合方法：根据所需的细节程度，通过 Mix 在不同区域混合场的采样版本和非采样版本。一些示例应用：
+
+- 如果你需要在水位附近获得更高精度，可以在岸边附近使用非采样场，而在其他所有地方使用采样场。
+- 如果你需要某个场在兴趣点（POI）附近保持精确，但在更远处可以不太精确，这可以通过 PositionsCellNoise 控制 Mix 来实现。
+
+![沿 Y 轴等间距采样的密度场示意图，采样点标记在地形曲线上](/assets/official-documentation/worldgen/optimization/2.png)
+
+为了获得最大的性能提升，我们建议使用 8 的 SampleDistance；在需要更高细节程度的区域使用 2 的 SampleDistance。请自由尝试并测量不同的值，以找到最适合你内容的值。
+
+#### 缓存 [#caching]
+
+[Cache](../technical-hytale-generator/density#cache) 密度节点会记住有限数量的最近坐标及其密度值。在连续请求同一坐标的情况下，该节点可以减少计算量。
+
+使用位置：
+
+- 它已自动包含在 SimplexNoise2d 和 CellNoise2d 节点中，无需再添加。
+- [YOverride](../technical-hytale-generator/density#yoverride) 节点的右侧。
+- 作为 CellValue ReturnType 的密度子节点。根据 [PositionsCellNoise](../technical-hytale-generator/density#positionscellnoise) 的配置，它可能受益于更大的缓存容量。
+- 位于密度 ReturnType 中 ChoiceDensity 的根部。根据 PositionsCellNoise 的配置，它可能受益于更大的缓存容量。
+
+3D 域扭曲的密度节点往往会使其所有子节点的 2D 缓存失效，这可能对性能产生显著影响。在可能的情况下，请使用 2D 扭曲代替 3D 扭曲。
+
+### 材质 [#materials]
+
+与密度场一样，材质操作会针对世界中的每个坐标执行。在材质提供器节点中使用密度时，开销尤其大。为降低这些材质提供器的性能影响，我们可以限制它们所应用的区域。做法是将高开销节点尽可能放在节点树的右侧，并在节点树尽可能靠左的位置添加用于限制区域的节点。
+
+#### SimpleHorizontal 材质提供器 [#simple-horizontal-material-provider]
+
+缩小其子节点的高度范围。
+
+![SimpleHorizontal 材质提供器限制其子节点的高度范围](/assets/official-documentation/worldgen/optimization/3.png)
+
+#### SpaceAndDepth 材质提供器 [#space-and-depth-material-provider]
+
+缩小其子节点的深度范围。
+
+![SpaceAndDepth 材质提供器限制其子节点的深度范围](/assets/official-documentation/worldgen/optimization/4.png)
+
+其他做法：
+
+- 你还可以将 [FieldFunction](../technical-hytale-generator/material-providers#fieldfunction) 材质提供器与**低成本密度遮罩**结合使用，把高开销材质提供器的影响限制在世界中的特定区域。
+- 当你需要引用地形密度场来计算材质提供器中的梯度时，请使用 [Terrain](../technical-hytale-generator/density#terrain) 密度节点。Terrain 密度节点会复用现有的地形密度缓冲区，因此比导入地形密度的根节点要便宜得多。它还会输出生物群系之间的插值场，而导入的节点不会。
+
+密度梯度可能开销非常高，因为它会对每个位置解析子密度四次。
+
+- 确保你确实需要该梯度，并且无法在不使用它的情况下获得类似结果。
+- 通过尽可能多地遮罩掉它，来减少使用量。
+
+### 物件 [#props]
+
+物件的性能影响受以下因素影响：
+
+- 生成其内容的成本。
+- 运行其扫描器（Scanner）和/或模式（Pattern）的成本。
+- 如果物件需要扫描其内容，先前阶段的输出大小会随之增大。
+
+#### 提升物件性能的若干技巧 [#some-tips-to-improve-performance-of-props]
+
+- 为你的物件分布遵循[最优运行时设置](../technical-hytale-generator/prop-runtime#optimal-runtime-setup)。
+- 为每个运行时使用正确的 [ContextPrecision](../technical-hytale-generator/prop-runtime) 设置。
+
+要开始为你的资产优化上下文精度选项，请先将所有运行时设置为 `Biome`。然后为每个运行时测试不同的值，看它是提升还是损害性能。
+
+- 让每个运行时的水平尺寸尽可能小，以减少先前阶段的输出大小。一个运行时的大小等于分配给该运行时索引的最大物件的大小。
+- 具有较大水平模式的物件应放在尽可能低的运行时上。每个运行时都会影响其下方的所有运行时，因此把大型物件下移可以减少它影响的阶段数量。
+- 尽量将生物群系中尽可能多的物件放进一个运行时。只有在物件需要其他物件的上下文时才应使用运行时，而不是用它来排序物件放置优先级。物件放置优先级由每个运行时内的顺序决定。
+- 确保世界结构中的所有生物群系使用相同的运行时索引，否则世界最终会使用比实际需要多得多的运行时。
+- 在可能的情况下，将大型物件拆分为更小的模块化部件并在物件分布层级组装，以减小物件的水平尺寸。
+- 通过在重要物件附近预处理地形，减少对大型复杂模式和扫描器配置的需求。
+
+![两个大型物件原本共用一个大上下文框，拆分后各自拥有更小的上下文框](/assets/official-documentation/worldgen/optimization/5.png)
+
+### 实用的优化步骤 [#useful-optimization-steps]
+
+一份帮助你优化世界生成资产的步骤清单，大致按从简单到复杂排序。每个步骤都链接到解释它的章节。
+
+- 尽可能使用 2D 密度，仅在必要时使用 3D 密度。这包括优先使用 2D 域扭曲而不是 3D。请参阅[缓存](#caching)。
+- 在所有 YOverride 节点的右侧放置 Cache 节点。请参阅[缓存](#caching)。
+- 在你的 WorldStructure 资产中，确保你没有使用超过必要值的 [`DefaultTransitionDistance`](../technical-hytale-generator/world-structure#defaulttransitiondistance) 和 [`MaxBiomeEdgeDistance`](../technical-hytale-generator/world-structure#maxbiomeedgedistance)。
+- 使用 Mix 将地形最高点之上和地下的密度替换为 Constant 值。请参阅[借助 Mix 聚焦高开销密度](#focus-expensive-density-by-leveraging-mix)。
+- 在生物群系内不同密度效果之间过渡时，优先使用 Mix 而不是 Sum、Min 或 Max。请参阅[借助 Mix 聚焦高开销密度](#focus-expensive-density-by-leveraging-mix)。
+- 用低成本密度场遮罩高开销地形特征，并在其活动区域之外混入更便宜的场。请参阅[借助 Mix 聚焦高开销密度](#focus-expensive-density-by-leveraging-mix)。
+- 使用 YSampled 减少垂直方向的密度计算次数。请参阅[减少密度采样](#reduce-density-samples)。
+- 将高开销材质提供器限制在尽可能小的区域。请参阅[材质](#materials)。
+- 减少材质提供器中的密度梯度计算量。请参阅[材质](#materials)。
+- 优化物件的上下文大小和性能。请参阅[提升物件性能的若干技巧](#some-tips-to-improve-performance-of-props)。

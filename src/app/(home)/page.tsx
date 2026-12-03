@@ -90,10 +90,10 @@ export default function HomePage() {
             <ArrowRight className="size-4" />
           </Link>
           <Link
-            href="/docs/worldgen/graph-generator"
+            href="/docs/worldgen/pack-tutorial/asset-packs"
             className="border-fd-border bg-fd-card/60 text-fd-foreground inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent"
           >
-            世界生成 V2 的图生成器
+            资产包教程
           </Link>
         </div>
 
