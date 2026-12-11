@@ -1,5 +1,5 @@
 {
   "title": "世界生成",
   "icon": "Earth",
-  "pages": ["hytale-generator", "pack-tutorial", "worldgen-tutorial", "technical-hytale-generator", "graph-generator"]
+  "pages": ["hytale-generator", "pack-tutorial", "worldgen-tutorial", "technical-hytale-generator", "graph-generator", "worldgen-memberships", "block-masks"]
 }

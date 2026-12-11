@@ -1,0 +1,401 @@
+---
+title: 世界生成隶属关系
+description: 说明世界生成隶属关系、放置实例、排序固定值、校验以及移除行为。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+<Callout type="info">官方原文链接：https://docs.hytale.com/creating-content/world-generation/worldgen-memberships/</Callout>
+
+世界生成对可复用的内容使用由子资产声明的隶属关系（membership）。
+
+- `ZoneAsset.Worlds` 声明收集某个区域（Zone）的各个世界。
+- `WorldGenBiomeAsset.Zones` 声明收集某个生物群系的各个区域。
+- `CaveTypeAsset.CaveConfigs` 声明收集某个洞穴类型的各个洞穴配置。
+- `CoverAsset.Biomes` 声明在生物群系中的覆盖物放置。
+- `PrefabPatternAsset.Biomes` 声明在生物群系中的预制图案放置。
+- `UniquePrefabAsset.Zones` 声明在区域中的唯一预制结构放置。
+- `WorldGenLayerAsset.Biomes` 声明在生物群系中的静态层和动态层放置。
+
+世界会直接组合已注册的世界生成资产。预制结构使用资产仓库，图像遮罩使用它们显式的资源路径。不再需要世界专属的内容目录。
+
+从世界资产中移除已废弃的 `ContentConfig` 和 `PrefabStore` 属性。这些属性不存在于规范架构中，并会产生一条诊断信息，指示作者移除它们。旧版的提供器 ID 仍然兼容。
+
+同键的 `Parent: "super"` 覆盖层会继承被省略的 `SeedName`。显式的种子名会覆盖它。不同键的区域和生物群系仍然需要各自的种子名。洞穴节点保留其匿名节点规则；请为新的洞穴图显式命名。在移动或重命名资产时，保留转换后的标签和索引。
+
+噪声负载会继承被省略的标量、引用和嵌套属性。显式数组会替换继承来的序列，同时保留顺序和重复项。单一输入与数组保持区别。
+
+隶属关系数组属于可继承的替换字段。它们不会追加到父数组。
+
+## 资产名称与文件夹
+
+每个资产键就是去掉 `.json` 的文件名。无论位于哪个文件夹、采用何种大小写，键在其资产类型内都必须唯一。
+
+使用描述性的名称。只有当同类型的另一个资产需要使用相同名称时，才添加限定词。给生物群系键加上其 `Type` 前缀：`Tile_` 或 `Custom_`。例如，`Tile_Cold_Kelp` 是一个 Tile 生物群系，`Custom_Cold_Kelp_Patch` 是它的 Custom 补丁。把现有的限定词（包括 `_Patch` 和 `River_`）保留在前缀之后。保持生物群系的 `SeedName` 不变。生物群系遮罩规则和插值名称使用种子名，而不是资产键。每个单词首字母大写，单词之间使用单个下划线。重复的世界和区域前缀没有必要。
+
+文件夹为文件系统导航提供上下文。转换后的生物群系位于其区域之下。单个生物群系使用的依赖项位于该区域内该生物群系之下。多个生物群系共享的依赖项位于区域的共享层级。多个区域使用的依赖项位于 `Shared` 之下。洞穴文件夹还会按洞穴族和分支对节点分组。
+
+层位于 `Layers/Static` 或 `Layers/Dynamic` 之下，然后位于其生物群系所属的区域文件夹之下。多个区域中的生物群系所使用的层位于 `Shared` 之下。资产数量超过 20 的层文件夹会按材质族对它们分组，例如 `Rock` 或 `Soil`。层名称描述其方块。静态层名称还给出其高度带，例如 `Dirt_Cold_Between_110_And_180`。
+
+在文件夹之间移动资产不会改变其键。重命名文件需要更新引用它的资产。重命名转换后的内容时，保持 `SeedName`、`SeedIndex`、`Seed`、`Order`、`Rank` 和 `ConvertedPin` 不变。这些字段保留生成标识。文件夹名和资产键不提供该标识。
+
+转换器会把每一项旧标识、最终的键以及输出路径记录在 `naming.tsv` 中。它把冲突选择记录在 `collisions.tsv` 中，把共享代表记录在 `deduplication.tsv` 中。
+
+## 隶属关系顺序
+
+`Order` 和 `Rank` 是仅由转换器使用的放置值。`ConvertedPin` 只标记与它相邻的那个值。
+
+运行时会按以下规则对每个值分类。
+
+1. 缺失的值且没有 true 标记：原生。
+2. 存在的值且没有 true 标记：忽略。运行时记录一条 WARNING，并把该项按原生处理。
+3. 存在的非负值且有 true 标记：固定。
+4. 缺失或负值且有 true 标记：无效。运行时记录一条 WARNING 并跳过该项。
+
+运行时会把 true 标记当作一种断言来信任。它不会存储转换器隐藏的来源信息。
+
+冲突是运行时唯一的固定检查。一个唯一且未被使用的固定值会进入转换分区，并可能使后续的标识发生偏移。
+
+转换器会拒绝并非由它输出的 `ConvertedPin` 条目。运行时会尊重一个无冲突的固定值，因为它无法证伪该标记。
+
+仓库中没有单独的转换器来源报告或 CI 指纹。请对照已提交的资产内容和冲突诊断信息来审查转换后的固定值。
+
+固定的隶属关系排在原生隶属关系之前。固定项按其值排序。原生项按规范的确切子键排序。
+
+Tile 与 Custom 生物群系的隶属关系共用一个重复的 `Order` 域。构建时仍然会先构建所有 Tile 生物群系，再构建所有 Custom 生物群系。
+
+颜色声明按世界和解析后的 RGB 值收集。固定的声明按 `Rank` 排序，随后原生声明按区域键排序。
+
+唯一规则使用单个世界序列。原生规则先按区域键排序，再按其物理行索引排序。
+
+## 洞穴种子名
+
+把 `CaveTypeAsset.SeedName` 写成一个普通名称，例如 `"SeedName": "Copper"`。构建会在把该名称追加到洞穴种子之前，为它加上 JSON 字符串引号并进行转义。此规则适用于转换后的和原生的洞穴类型。在修改 `Name` 之后保留 `SeedName` 不变，可以保持生成结果不变。
+
+`CaveNodeAsset.SeedName` 直接使用其文本。它不会添加 JSON 字符串引号。如果某个节点没有 `SeedName`，构建会根据世界计数器为它分配名称。
+
+## 覆盖物与预制结构放置
+
+在 `Server/WorldGen/Covers` 中添加覆盖物。在 `Biomes` 中添加它的目标生物群系。每条隶属关系包含覆盖物方块、权重、偏移、基质、密度、高度条件和噪声遮罩。
+
+在 `Server/WorldGen/PrefabPatterns` 中添加预制图案。在 `Biomes` 中添加它的目标生物群系。每条隶属关系包含带权重的 `Prefabs`、可选的 `Environment` 和可选的 `MaskCacheKey`。该图案保留通用的放置算法、变换和条件。
+
+在 `Server/WorldGen/UniquePrefabs` 中添加唯一预制结构。在 `Zones` 中添加它的目标区域。每条隶属关系包含 `Name`、`Category`、带权重的 `Prefabs` 以及唯一放置的 `Config`。该配置包含锚点、旋转、偏移、遮罩和放置限制。
+
+这三个数组都可以重复同一个父项。每一行声明一个独立的放置实例。转换后的实例以父键、子键和固定的 `Order` 作为其标识。原生实例使用父键、子键和物理隶属关系索引。
+
+`Order` 控制放置顺序。`SeedIndex` 保留旧版的种子片段。运行时只有在 `ConvertedPin: true` 时才会同时尊重这两个字段。两个值都必须非负。未标记的值会记录 `WG-MEMBER-NATIVE-ORDER` 并被忽略。不完整的固定值会记录 `WG-MEMBER-PIN-INVALID` 并被跳过。
+
+固定的实例按 `Order` 排序。原生实例随后按规范子键顺序排列，再按物理隶属关系顺序排列。原生种子片段包含确切的子键和物理隶属关系索引。它们不使用转换后的数字种子索引。
+
+`Order` 冲突会记录 `WG-MEMBER-ORDER-COLLISION`。`SeedIndex` 冲突会记录 `WG-MEMBER-SEED-COLLISION`。任一冲突都会拒绝构建到达该父项集合。两种诊断都使用 WARNING。
+
+缺失的父项和大小写不匹配会使用下面现有的隶属关系诊断信息。重复的放置父项是有效的，不会触发 `WG-MEMBER-DUPLICATE`。
+
+隶属关系快照按生物群系收集覆盖物和图案实例，并按区域收集唯一预制结构实例。重新加载这两种新资产类型中的任何一种，都会使用与其他世界生成资产相同的合并生成器重建流程。替换失败时会保留已安装的生成器。
+
+组合这些集合时，生物群系 ID 和洞穴计数器不会改变。世界的唯一区域规则和气候图规则保留其现有的归属。唯一的 climate `Name` 必须标识一个已激活的已构建区域。
+
+例如，这个覆盖物向现有生物群系添加一个放置。
+
+```json
+{
+  "Biomes": [
+    {
+      "Biome": "Tile_MyBiome",
+      "Blocks": [{ "SeedIndex": 0, "Block": "Rock_Stone", "Weight": 1, "Offset": 0 }],
+      "Density": 0.1
+    }
+  ]
+}
+```
+
+资产文件名提供覆盖物的键。原生隶属关系不需要 `Order`、`SeedIndex` 或 `ConvertedPin`。方块条目使用自己的局部索引。
+
+## 生物群系层
+
+在 `Server/WorldGen/Layers` 中添加层。把 `Type` 设为 `Static` 或 `Dynamic`。在 `Biomes` 中添加它的目标生物群系。层负载位于资产根节点。它包含 `Entries`、`DirectEntry`、`NoiseMask` 和 `Environment`。动态层还包含 `Offset` 和 `OffsetNoise`。每条隶属关系包含 `Biome` 以及可选的 `Order`、`SeedIndex` 和 `ConvertedPin` 字段。
+
+生物群系保留 `Layers.Default` 和 `Layers.Environment`。这些字段在没有适用层条目的地方生效。已废弃的 `Layers.Static` 和 `Layers.Dynamic` 数组会记录 `WG-BIOME-FIELD-RETIRED`。
+
+静态层和动态层使用各自独立的 `Order` 域。固定的层按 `Order` 排序。原生层随后按规范层键顺序排列，再按物理隶属关系顺序排列。
+
+每个实例都会从生物群系种子构建自己的层。运行时不会在生物群系之间共享已构建的层。固定的层会向生物群系的 `.LayerContainer` 种子追加 `-<SeedIndex>`。层键不会进入该种子。重命名或移动转换后的层不会改变生成结果。原生层的种子包含确切的层键和物理隶属关系索引。重命名原生层会改变其种子。
+
+层可以多次列出同一个生物群系。每一行声明一个独立的层实例。隶属关系快照按生物群系收集层实例。重新加载层会使用与其他世界生成资产相同的合并生成器重建流程。
+
+例如，这个静态层向现有生物群系在 Y 0 到 Y 10 之间添加石头。
+
+```json
+{
+  "Type": "Static",
+  "Entries": [
+    {
+      "SeedIndex": 0,
+      "Blocks": { "Entries": [{ "SeedIndex": 0, "Block": "Rock_Stone" }] },
+      "Min": 0,
+      "Max": 10
+    }
+  ],
+  "Biomes": [{ "Biome": "Tile_MyBiome" }]
+}
+```
+
+资产文件名提供层的键。原生隶属关系不需要 `Order`、`SeedIndex` 或 `ConvertedPin`。
+
+## 区域颜色声明
+
+每个 `ZoneAsset.Worlds` 条目都可以包含 `Colors` 和 `UniqueZones`。
+
+一条普通的 `Colors` 行声明一个六位 RGB 颜色。只有当 `ConvertedPin` 为 true 时，`Rank` 才会固定它的旧版行位置。
+
+每条被迁移的 `UniqueZones` 规则都归属于它的区域与世界隶属关系。`ParentColors` 包含原始 RGB 颜色，而不是资产键。
+
+默认 `Radius` 为 `1`。默认 `Padding` 为 `0`。
+
+一个没有任何颜色声明或唯一规则的完整隶属关系，是一个有效的休眠候选。
+
+## 校验严重级别与诊断信息
+
+本节的每条诊断信息都使用 WARNING。用户内容永远不会产生符合 Sentry 条件的 SEVERE 记录。
+
+转换器生成的输出会把列出的每一种情况都视为硬性验收失败。
+
+### 已废弃的世界字段
+
+```
+WG-WORLD-FIELD-RETIRED: WorldGenWorldAsset '<world>' field '<field>' is retired. Remove ContentConfig and PrefabStore. Prefabs use the asset store; masks use explicit resource paths.
+```
+
+这些已废弃的属性会在解码期间被检测到，包括继承来的覆盖层。在移除这些属性之前，候选构建会拒绝受影响的世界。
+
+其他世界会独立重建。重新加载会保留已安装的生成器。
+
+### 已废弃的生物群系层字段
+
+```
+WG-BIOME-FIELD-RETIRED: WorldGenBiomeAsset '<biome>' field 'Layers.<field>' is retired. Move each layer into a WorldGenLayerAsset under WorldGen/Layers that lists this biome in Biomes.
+```
+
+运行时会在解码期间检测 `Layers.Static` 和 `Layers.Dynamic`。规范架构不包含这些字段。从其父项继承这些字段的生物群系也会报告该诊断信息。在移除这些字段之前，生物群系的构建会失败。候选构建会拒绝每个到达该生物群系的世界。
+
+重新加载会保留已安装的生成器。
+
+### 原生隶属关系顺序
+
+```
+WG-MEMBER-NATIVE-ORDER: <surface> child '<child>' parent '<parent>' sets converter-only Order without ConvertedPin. Order is ignored and the membership is ordered as native.
+```
+
+运行时会保留该隶属关系，并忽略 `Order`。
+
+### 无效的隶属关系固定值
+
+```
+WG-MEMBER-PIN-INVALID: <surface> child '<child>' parent '<parent>' has ConvertedPin without a nonnegative Order. Membership is skipped.
+```
+
+运行时会跳过该隶属关系。
+
+### 重复的隶属关系
+
+```
+WG-MEMBER-DUPLICATE: <surface> child '<child>' declares parent '<parent>' more than once. All duplicate memberships are skipped.
+```
+
+运行时会跳过该子项与父项配对的每一条记录。
+
+### 隶属关系顺序冲突
+
+```
+WG-MEMBER-ORDER-COLLISION: <surface> parent '<parent>' has converter Order <order> on children '<first>' and '<second>'. The parent collection is invalid.
+```
+
+运行时会拒绝到达该父项的世界构建。
+
+### 缺失的隶属关系父项
+
+```
+WG-MEMBER-MISSING-PARENT: <surface> child '<child>' references missing parent '<parent>'. Membership is skipped.
+```
+
+运行时会保持该子资产处于已加载状态，并跳过该隶属关系。
+
+### 隶属关系键大小写冲突
+
+```
+WG-MEMBER-CASE-COLLISION: <surface> key '<authored>' differs only by case from canonical key '<canonical>'. Membership is skipped.
+```
+
+运行时会跳过该隶属关系。
+
+### 原生颜色 Rank
+
+```
+WG-COLOR-NATIVE-RANK: Zone '<zone>' world '<world>' color '<color>' sets converter-only Rank without ConvertedPin. Rank is ignored and the claim is ordered as native.
+```
+
+运行时会保留该声明，并忽略 `Rank`。
+
+### 无效的颜色固定值
+
+```
+WG-COLOR-PIN-INVALID: Zone '<zone>' world '<world>' color '<color>' has ConvertedPin without a nonnegative Rank. Claim is skipped.
+```
+
+运行时会跳过该声明。
+
+### 重复的颜色声明
+
+```
+WG-COLOR-DUPLICATE: World '<world>' zone '<zone>' claims color '<color>' more than once. The membership is skipped.
+```
+
+运行时会跳过整个区域与世界隶属关系。这也会跳过它的其他声明和唯一规则。
+
+### 颜色 Rank 冲突
+
+```
+WG-COLOR-RANK-COLLISION: World '<world>' color '<color>' has converter Rank <rank> on zones '<first>' and '<second>'. The color mapping is invalid.
+```
+
+运行时会拒绝该世界的构建。
+
+### 无人声明的已输出颜色
+
+```
+WG-COLOR-UNCLAIMED: World '<world>' selected mask emits color '<color>' but no active zone claims it. Generator build is refused to preserve legacy behavior.
+```
+
+运行时会拒绝该候选生成器。重新加载会保留已安装的生成器。
+
+### 原生唯一规则 Rank
+
+```
+WG-UNIQUE-NATIVE-RANK: Zone '<zone>' world '<world>' unique rule <index> sets converter-only Rank without ConvertedPin. Rank is ignored and the rule is ordered as native.
+```
+
+运行时会保留该规则，并忽略 `Rank`。
+
+### 无效的唯一规则固定值
+
+```
+WG-UNIQUE-PIN-INVALID: Zone '<zone>' world '<world>' unique rule <index> has ConvertedPin without a nonnegative Rank. Rule is skipped.
+```
+
+运行时会跳过该规则。
+
+### 重复的唯一规则
+
+```
+WG-UNIQUE-DUPLICATE: Zone '<zone>' world '<world>' repeats the same unique-placement rule. All exact duplicates are skipped.
+```
+
+运行时会跳过每一行完全重复的记录。
+
+### 唯一规则 Rank 冲突
+
+```
+WG-UNIQUE-RANK-COLLISION: World '<world>' has converter unique-rule Rank <rank> on '<first>' and '<second>'. The unique-rule sequence is invalid.
+```
+
+运行时会拒绝该世界的构建。
+
+### 原生洞穴类型到达匿名节点
+
+```
+WG-CAVE-NATIVE-ANONYMOUS: CaveType '<type>' membership in CaveConfig '<config>' reaches anonymous CaveNode '<node>'. Membership is skipped. Copy the graph with explicit SeedName values or use a new named graph.
+```
+
+运行时会跳过该原生洞穴类型隶属关系，并构建基础配置。
+
+### 原生区域到达匿名节点
+
+```
+WG-ZONE-NATIVE-ANONYMOUS: Zone '<zone>' membership in world '<world>' reaches anonymous CaveNode '<node>'. Membership is skipped. Copy the cave closure with explicit SeedName values.
+```
+
+运行时会跳过该原生区域隶属关系，并构建基础世界。
+
+跳过该隶属关系也会一并移除该区域的所有颜色声明。
+
+如果某个颜色只在那里被声明，就会触发 `WG-COLOR-UNCLAIMED`，并拒绝该候选构建。
+
+### 无效颜色
+
+```
+WG-COLOR-INVALID: Zone '<zone>' world '<world>' field '<field>' has invalid six-digit color '<value>'. Containing row is skipped.
+```
+
+运行时只接受 `#[0-9A-Fa-f]{6}`。错误的 `ParentColors` 元素会使用其带索引的字段名。
+
+运行时会比较解析后的 24 位 RGB 值。转换器会以小写形式写出接受的颜色。
+
+## 编辑器引用
+
+资产架构把 `World` 暴露为 `WorldGenWorldAsset` 引用。
+
+资产架构把 `Zone` 暴露为 `ZoneAsset` 引用。
+
+洞穴配置会根据 `ZoneAsset.CaveConfig` 和 `CaveTypeAsset.CaveConfigs` 自动创建。这些字段使用非空、区分大小写的名称。它们不要求在 `Server/WorldGen/CaveConfigs` 中存在文件。没有洞穴类型的区域配置不会生成任何洞穴。重新加载任一资产类型都会重建这些配置。
+
+编辑器会为世界和区域引用提供确切的规范键。运行时在有效资产解析之后仍会校验作者填写的值。
+
+缺失的世界或区域父项不会卸载子资产。运行时会记录 `WG-MEMBER-MISSING-PARENT` 并跳过该隶属关系。
+
+仅大小写不同的世界或区域键不匹配不会选中规范资产。运行时会记录 `WG-MEMBER-CASE-COLLISION` 并跳过该隶属关系。
+
+`ConvertedPin` 是可见的序列化数据，而不是可信的来源凭据。编写它等于选择使用固定栈行为。
+
+## 隶属关系的移除与陈旧性
+
+包含式移除使用普通的同键子项覆盖。优先级更高的子项设置 `Parent: "super"` 并提供完整的隶属关系数组。
+
+完整数组会省略不需要的父项。空数组会移除子项唯一的隶属关系。
+
+此操作适用于所有隶属关系数组，包括 `CoverAsset.Biomes`、`PrefabPatternAsset.Biomes`、`UniquePrefabAsset.Zones` 和 `WorldGenLayerAsset.Biomes`。要移除其中一个重复出现的实例，只需省略那一行。保留其他行及其转换后的固定值。
+
+显式存在的子数组会替换继承的构建器状态。隶属关系数组从不使用追加式继承。
+
+移除覆盖层会冻结编写该覆盖层时存在的完整数组。
+
+之后来自较低优先级的基项新增内容会被该覆盖层静默隐藏。请对覆盖层做重新基线，以纳入新的隶属关系。
+
+包优先级会选择一个有效的同键子项。两个同键的移除包不可交换。
+
+在有效键解析之后，不同的子键仍然会组合。它们的隶属关系使用确定性的收集顺序。
+
+移除一个区域的与世界隶属关系时，会一并移除它的颜色声明和唯一规则。
+
+没有剩余声明者的已输出颜色会拒绝该候选构建。重新加载会保留已安装的生成器。
+
+同键的生物群系覆盖会改变负载以及每一个隶属关系实例。
+
+要改变某一个实例，请创建一个带限定词的变体。从基础资产中移除该父项，并将其分配给该变体。
+
+对共享区域和洞穴类型使用相同的重新分配模式。
+
+## Mod 集合兼容性
+
+在创建世界之前安装世界生成 mod，然后保持该 mod 集合固定不变。
+
+组合约定会为转换后的内容保留局部标识。它不会在 mod 集合变化后保留空间图案。
+
+在现有世界中添加或移除世界生成 mod，会有意打乱区域图案。
+
+运行时信任 `ConvertedPin: true`。一个唯一且未被使用的固定值可能会使后续转换后的 ID、位置和洞穴计数器发生偏移。
+
+没有该标记的原生 `Order` 或 `Rank` 值会被运行时忽略，并记录一条 WARNING。
+
+同键的移除覆盖层会隐藏之后来自较低优先级的隶属关系新增内容，直到该覆盖层被重新基线。
+
+原生普通声明会增大颜色数组。选择时使用哈希对新的数组长度取模。
+
+这可能会在转换后的区域之间重新分配现有的单元。没有原生声明的颜色保持不变。
+
+唯一规则的输出 `Color` 会在后续的提供器阶段安装一个独占的单区域映射。
+
+该独占映射会替换同一颜色的任何普通映射，与旧版行为一致。

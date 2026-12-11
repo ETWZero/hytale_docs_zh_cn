@@ -1,0 +1,74 @@
+---
+title: 共享方块遮罩
+description: 使用共享的方块与流体选择，用于替换规则和放置基质。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+<Callout type="info">官方原文链接：https://docs.hytale.com/creating-content/world-generation/block-masks/</Callout>
+
+方块遮罩使用 `Server/WorldGen/BlockMasks` 资产根目录。每个文件名提供一个资产键。文件夹不会改变该键。
+
+预制结构遮罩和洞穴雕刻遮罩使用 `Type: "Replacement"`。覆盖物基质和预制结构的 `ParentBlocks` 使用 `Type: "Blocks"`。每个字段都可以接受一个资产键，或一个带显式 `Type` 的内联资产。
+
+## 替换规则
+
+这个资产允许替换空目标，并保护石头目标。把它保存为 `Replace_Empty_Protect_Stone.json`。
+
+```json
+{
+  "Type": "Replacement",
+  "Default": [
+    { "Block": "Rock_Stone", "Replace": false },
+    { "Block": "Empty" }
+  ],
+  "Specific": [
+    {
+      "Blocks": [{ "Block": "Rock_Stone" }],
+      "Rule": [{ "Block": "Empty" }]
+    }
+  ]
+}
+```
+
+`Specific.Blocks` 选择操作将要放置的源方块或流体。`Rule` 检测当前的目标方块和流体。替换规则中的方块键包含它们的变体。对于同一个源，靠后的 `Specific` 组会覆盖靠前的组。
+
+显式规则保持其数组顺序，并在通配规则之前运行。通配规则同样保持其数组顺序。第一条匹配的规则给出结果。`Replace` 的默认值为 `true`。当存在规则数组时，没有匹配的目标会受到保护。
+
+如果缺少 `Default`，则替换要求目标方块为空，或目标流体为空。空的 `Default` 数组会保护每一个没有匹配 `Specific` 组的目标。不要用空数组替换缺失的数组。
+
+在预制图案中引用该遮罩：
+
+```json
+{
+  "Mask": "Replace_Empty_Protect_Stone"
+}
+```
+
+洞穴类型使用 `BlockMask` 字段。洞穴节点和预制结构配置使用 `Mask`。
+
+## 基质选择
+
+把这个资产保存为 `Match_Soil_Grass.json`。
+
+```json
+{
+  "Type": "Blocks",
+  "Blocks": [{ "Block": "Soil_Grass" }]
+}
+```
+
+在覆盖物的 `Parent` 字段或预制结构的 `ParentBlocks` 字段中使用该键。这些字段在缺失时保持其现有行为。空的 `Blocks` 数组不匹配任何内容。
+
+每个条目都可以指定 `Block`、`Fluid`，或两者兼有。省略方块或流体意味着该分量为空值。匹配要求两个分量都匹配。基质选择使用列出的方块，但不进行变体展开。
+
+## 继承与重新加载
+
+遮罩可以使用 `Parent` 继承另一个同类型的遮罩。存在的数组会替换继承来的数组。它们不会追加条目。
+
+遮罩变更会参与世界生成的重新加载流程。每次生成器构建都从同一个资产快照中解析遮罩。已安装的生成器会保留其已编译的遮罩，直到替换用的生成器就绪。缺失的遮罩引用会阻止受影响的替换生成器完成构建。
+
+遮罩不包含种子字段、放置权重、偏移或噪声定义。带权重的覆盖物选择、洞穴填充选择以及程序化层条目，都保留在各自的放置资产中。

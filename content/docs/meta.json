@@ -1,5 +1,5 @@
 {
   "title": "Hytale 官方文档的中文社区翻译",
   "icon": "Book",
-  "pages": ["index", "npc-doc", "custom-ui", "npc", "worldgen"]
+  "pages": ["index", "npc-doc", "custom-ui", "npc", "worldgen", "server"]
 }

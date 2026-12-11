@@ -1,0 +1,133 @@
+---
+title: 从 netty 传输协议迁移
+description: 如何在 0.9.0 之前把服务器和插件从已弃用的 netty 传输协议迁移到 quiche 传输协议。
+authors:
+  - name: "Hypixel Studios Canada Inc."
+    url: "https://hytale.com"
+---
+
+<OfficialDocumentationNotice />
+
+<Callout type="info">官方原文链接：https://docs.hytale.com/server/netty-transport-migration/</Callout>
+
+服务器有两种网络传输协议：
+
+- **Quiche** 是默认的传输协议。
+- **Netty** 是旧版传输协议。它已被弃用，并将在 0.9.0 中移除。
+
+玩家不需要做任何事。服务器托管方和插件作者必须在更新到 0.9.0 之前完成本页所述的更改。
+
+## 服务器主机
+
+### 检查启动参数
+
+服务器通过 `--transport`（或 `-t`）参数选择传输协议。如果你不设置此参数，服务器会使用 quiche。
+
+如果你的启动脚本包含 `--transport QUIC`，服务器就会使用 netty。启动时它会记录以下警告：
+
+```
+The QUIC transport is deprecated and will be removed in 0.9.0. Use --transport QUICHE instead. See https://docs.hytale.com/server/netty-transport-migration
+```
+
+要迁移，请执行以下步骤之一：
+
+- 移除 `--transport QUIC` 参数。
+- 将其替换为 `--transport QUICHE`。
+
+Quiche 支持以下平台：
+
+- Linux x64
+- macOS arm64
+- Windows x64
+
+如果你在 quiche 不支持的平台上设置 `--transport QUICHE`，服务器会在启动时停止。它会记录以下错误：
+
+```
+Quiche has no native libraries for <platform>. Use --transport QUIC. See https://docs.hytale.com/server/netty-transport-migration
+```
+
+如果你看到此错误，或者服务器无法用 quiche 绑定，请执行以下步骤：
+
+1. 重新设置 `--transport QUIC`，让服务器能够启动。
+2. 在[缺陷报告页面](https://accounts.hytale.com/bug-reports)提交缺陷报告。请附上你的操作系统和 CPU 架构。
+
+### 没有 quiche 的平台
+
+Quiche 使用原生库。如果它们在你的平台上不存在，服务器会自动使用 netty。它会记录以下警告：
+
+```
+Quiche has no native libraries for <platform>, so the server uses the Netty QUIC transport
+```
+
+如果你看到此警告，说明服务器在 0.9.0 中无法在此平台上启动。请在[缺陷报告页面](https://accounts.hytale.com/bug-reports)提交缺陷报告，以便我们添加对你平台的支持。请附上警告中出现的平台名称。
+
+## 插件作者
+
+已弃用的类型和成员带有 `@Deprecated(forRemoval = true)`。你的插件在当前版本上仍可编译并运行。编译器会为每次使用显示一个 `removal` 警告。请在 0.9.0 之前修复每个警告。
+
+### 流优先级
+
+Netty 的 `QuicStreamPriority` 由 `com.hypixel.hytale.protocol.io.StreamPriority` 取代。它是一个包含两个分量的 record：
+
+- `urgency`：优先级，范围从 0 到 127。值越低，优先级越高。
+- `incremental`：流数据是否可以与相同 urgency 的其他流交错。
+
+用对应的替代项替换每个已弃用的成员：
+
+| 已弃用 | 替代项 |
+| --- | --- |
+| `io.netty.handler.codec.quic.QuicStreamPriority` | `com.hypixel.hytale.protocol.io.StreamPriority` |
+| `StreamManager.registerHandler(StreamType, StreamHandlerFactory, QuicStreamPriority)` | `StreamManager.registerHandler(StreamType, StreamHandlerFactory, StreamPriority)` |
+| `StreamManager.getStreamPriority(StreamType)` | `StreamManager.getPriority(StreamType)` |
+| `StreamManager.GAME_STREAM_PRIORITY` | `StreamManager.GAME_PRIORITY` |
+| `StreamManager.DEFAULT_AUXILIARY_PRIORITY` | `StreamManager.AUXILIARY_PRIORITY` |
+| `PacketHandler.DEFAULT_STREAM_PRIORITIES` | `PacketHandler.DEFAULT_CHANNEL_PRIORITIES` |
+| `priority.isIncremental()` | `priority.incremental()` |
+
+改动前：
+
+```java
+import io.netty.handler.codec.quic.QuicStreamPriority;
+
+StreamManager.getInstance().registerHandler(
+    StreamType.Voice,
+    MyStreamHandler::new,
+    new QuicStreamPriority(127, true)
+);
+```
+
+改动后：
+
+```java
+import com.hypixel.hytale.protocol.io.StreamPriority;
+
+StreamManager.getInstance().registerHandler(
+    StreamType.Voice,
+    MyStreamHandler::new,
+    new StreamPriority(127, true)
+);
+```
+
+要在运行时更改流的优先级，请调用 `ChannelConnection.updateStreamPriority(StreamPriority)`。
+
+### Netty 管道类
+
+这些类只在 netty 传输协议上工作。它们将在 0.9.0 中移除，且没有替代方案：
+
+- `com.hypixel.hytale.server.core.io.netty` 中的所有类，例如 `NettyUtil`、`HytaleChannelInitializer` 和 `RateLimitHandler`。
+- `com.hypixel.hytale.protocol.io.netty` 中的所有类：`PacketDecoder`、`PacketEncoder` 和 `ProtocolUtil`。
+- `com.hypixel.hytale.server.core.io.transport.QUICTransport`。
+- `com.hypixel.hytale.server.core.io.stream.PendingStreamHandler` 和 `StreamConnectionHandlerAdapter`。
+- `TransportType.QUIC`。
+
+如果你的插件使用了上述任何一个类，请改用与传输协议无关的 API：
+
+- 要获取连接，请调用 `PacketHandler.getChannel()`。它在两种传输协议上都返回 `ChannelConnection`。
+- 要读取连接详情，请调用 `ChannelConnection` 的方法，例如 `getSniHostname()` 和 `getClientCertificate()`。
+- 要关闭连接，请调用 `ChannelConnection.closeApplicationConnection(...)`。
+
+不要将 `ChannelConnection` 强制转换为 netty 类型。在 quiche 传输协议上，这种转换会失败。
+
+### 保留的 Netty 类型
+
+传输协议之外的一些类仍然使用 netty 的 `ByteBuf`，例如 `PacketIO` 和 `VarInt`。两种传输协议都会使用这些类，因此它们没有被弃用。
